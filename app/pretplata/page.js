@@ -1,7 +1,7 @@
 // app/pretplata/page.js
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useClientState } from '@/lib/hooks/useClientState'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/hooks/useAuth'
 import {
@@ -518,15 +518,14 @@ const PRICING_CSS = `
 
 function BackButton() {
   const router = useRouter()
-  const [href, setHref] = useState('/skripte')
-
-  useEffect(() => {
+  const [href] = useClientState(() => {
     // If user came from a chapter page, go back there; otherwise fallback to /skripte
     const ref = document.referrer
     if (ref && new URL(ref).hostname === window.location.hostname && ref !== window.location.href) {
-      setHref(ref)
+      return ref
     }
-  }, [])
+    return '/skripte'
+  }, '/skripte')
 
   return (
     <a href={href} className="pricing-nav-link" onClick={(e) => {
@@ -832,7 +831,7 @@ export default function PretplataPage() {
           </details>
 
           <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Što je „Prijemni" u Pro tieru?</summary>
+            <summary className="pricing-faq-question">Što je „Prijemni&quot; u Pro tieru?</summary>
             <div className="pricing-faq-answer">
               Pored mature, Pro tier uključuje pripremu za <strong>fakultetske prijemne ispite</strong> (medicina, pravo, FER, FSB, Filozofski, Ekonomski, ...). Sadržaj se temelji na arhivi prijemnih ispita iz prošlih godina + AI personalizirani plan vježbanja.
             </div>
