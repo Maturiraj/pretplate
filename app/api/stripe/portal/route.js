@@ -44,7 +44,7 @@ export async function POST(request) {
   } catch (error) {
     console.error('Portal error:', error)
     return NextResponse.json(
-      { error: error.message || 'Greška pri otvaranju portala.' },
+      { error: 'Greška pri otvaranju portala.' },
       { status: 500 }
     )
   }
