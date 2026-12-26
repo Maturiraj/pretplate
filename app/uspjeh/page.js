@@ -18,6 +18,7 @@ const PLAN_CONTENT = {
       'Objašnjenja za sve predmete',
       'Dodatni zadaci za vježbu',
       'Plan učenja',
+      'Prijemni — izračun za sve studije, usporedba i gradivo',
       'Sve besplatne skripte',
     ],
   },
@@ -29,7 +30,8 @@ const PLAN_CONTENT = {
     border: 'rgba(75,123,255,.2)',
     icon: '🚀',
     items: [
-      'Discere arhiva — svi predmeti i prijemni',
+      'Discere arhiva — svi predmeti',
+      'Priprema za prijemne i spremanje usporedbi',
       'AI Profesor 24/7 na hrvatskom',
       'Roditeljski dashboard',
       'Statistika napretka i rezultata',

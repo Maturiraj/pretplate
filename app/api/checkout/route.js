@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { getOrCreateStripeCustomer } from '@/lib/billing/subscriptions'
+import { claimCheckout, hasLiveSubscription } from '@/lib/billing/checkoutGuard'
 import { getStripe } from '@/lib/stripe'
 import { trackPaywallEventServer } from '@/lib/analytics/paywallEvents'
 import { PAYWALL_EVENTS } from '@/lib/analytics/paywallEvents'
@@ -12,6 +13,13 @@ const PLANOVI = {
   starter: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID,
   pro:     process.env.NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID,
   pro_god: process.env.NEXT_PUBLIC_STRIPE_PRO_YEARLY_PRICE_ID,
+}
+
+function alreadySubscribed() {
+  return NextResponse.json(
+    { error: 'Već imaš pretplatu. Upravljaj njome kroz portal. Ako je tek plaćena, pričekaj minutu.', code: 'ALREADY_SUBSCRIBED' },
+    { status: 409 }
+  )
 }
 
 export async function POST(request) {
@@ -55,20 +63,9 @@ export async function POST(request) {
     }
 
     // ── Spriječi dvostruku pretplatu ─────────────────────────────────────────
-    // Ako korisnik već ima aktivnu/trialing pretplatu, ne otvaraj novi checkout
-    // (inače nastaje paralelna druga naplata) — vodi ga na upravljanje/portal.
-    const { data: existingSub } = await supabase
-      .from('subscriptions')
-      .select('status')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'trialing'])
-      .maybeSingle()
-    if (existingSub) {
-      return NextResponse.json(
-        { error: 'Već imaš aktivnu pretplatu. Upravljaj njome kroz portal.', code: 'ALREADY_SUBSCRIBED' },
-        { status: 409 }
-      )
-    }
+    // Tekuća pretplata, i ona s neuspjelom naplatom, vodi na portal. Stripe se
+    // provjerava ponovno nakon izrade sesije (claimCheckout).
+    if (await hasLiveSubscription(user.id, supabase)) return alreadySubscribed()
 
     // ── Reuse Stripe customer — prevents duplicate customers ─────────────────
     // getOrCreateStripeCustomer looks up the subscriptions table first so
@@ -105,6 +102,15 @@ export async function POST(request) {
       // Allow promo codes
       allow_promotion_codes: true,
     })
+
+    const claim = await claimCheckout(stripe, customerId, session)
+    if (claim === 'subscribed') return alreadySubscribed()
+    if (claim === 'busy') {
+      return NextResponse.json(
+        { error: 'Kupnja je već otvorena u drugoj kartici. Pokušaj ponovno.', code: 'CHECKOUT_IN_PROGRESS' },
+        { status: 409 }
+      )
+    }
 
     // Track
     trackPaywallEventServer(user.id, PAYWALL_EVENTS.CHECKOUT_STARTED, {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getStripe } from '@/lib/stripe'
-import { syncSubscriptionToSupabase, getUserEntitlements } from '@/lib/billing/subscriptions'
+import { syncCurrentSubscription, getUserEntitlements } from '@/lib/billing/subscriptions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { trackPaywallEventServer, PAYWALL_EVENTS } from '@/lib/analytics/paywallEvents'
 import { isBillingCheckoutEnabled } from '@/lib/config/featureFlags'
@@ -105,7 +105,7 @@ export async function POST(req) {
     const stripeSub = await stripe.subscriptions.retrieve(subscriptionId, {
       expand: ['items.data.price'],
     })
-    const result = await syncSubscriptionToSupabase(user.id, stripeSub, db)
+    const result = await syncCurrentSubscription(user.id, stripeSub, { stripe, db })
 
     // Track
     if (session_id) {

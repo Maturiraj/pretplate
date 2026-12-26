@@ -1,7 +1,9 @@
 // app/pretplata/page.js
 'use client'
 
+import { useState } from 'react'
 import { useClientState } from '@/lib/hooks/useClientState'
+import { isValidFromKey } from '@/lib/billing/fromMap'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/hooks/useAuth'
 import {
@@ -45,6 +47,39 @@ const PRICING_CSS = `
     transition: color 0.15s ease;
   }
   .pricing-nav-link:hover { color: var(--gold); }
+
+  .pricing-message {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 200;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--s1);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--t1);
+  }
+  .pricing-message a { color: var(--gold); font-weight: 700; }
+  .pricing-message button {
+    min-width: 32px;
+    min-height: 32px;
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
 
   .pricing-hero {
     max-width: 900px;
@@ -538,7 +573,15 @@ function BackButton() {
   )
 }
 
+// "from" kaže odakle je korisnik došao; checkout ga vraća onamo nakon kupnje.
+function readFrom() {
+  const from = new URLSearchParams(window.location.search).get('from')
+  return isValidFromKey(from) ? from : undefined
+}
+
 export default function PretplataPage() {
+  const [message, setMessage] = useState(null) // { text, portal? }
+  const [loading, setLoading] = useState(false)
   // Trenutni plan iz kanonskog izvora entitlementa (profiles.plan_type preko useAuth) —
   // fail-closed + validacija isteka (pro_expires_at). Prije se čitao user_metadata.tier
   // koji se NIGDJE u aplikaciji ne upisuje, uz fallback na localStorage 'mt.tier', pa su
@@ -557,30 +600,51 @@ export default function PretplataPage() {
     }
     if (targetTier === tier) return
     if (!CHECKOUT_UI_LIVE) {
-      alert(CHECKOUT_UNAVAILABLE_COPY)
+      setMessage({ text: CHECKOUT_UNAVAILABLE_COPY })
       return
     }
+    if (loading) return
     const planId = targetTier === 'standard' ? 'starter' : 'pro'
-    const response = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: planId }),
-    })
-    const data = await response.json()
-    if (data.url) {
-      window.location.href = data.url
-    } else if (response.status === 503 || data.code === 'FEATURE_DISABLED') {
-      alert(CHECKOUT_UNAVAILABLE_COPY)
-    } else if (data.error === 'Nisi prijavljen') {
-      window.location.href = '/auth'
-    } else {
-      alert('Greška: ' + data.error)
+    const from = readFrom()
+    setMessage(null)
+    setLoading(true)
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planId, from }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok && data.url) {
+        window.location.assign(data.url)
+      } else if (response.status === 401) {
+        const back = from ? `/pretplata?from=${from}` : '/pretplata'
+        window.location.assign(`/prijava?redirect=${encodeURIComponent(back)}`)
+      } else if (response.status === 503 || data.code === 'FEATURE_DISABLED') {
+        setMessage({ text: CHECKOUT_UNAVAILABLE_COPY })
+      } else {
+        setMessage({
+          text: data.error || 'Kupnja trenutačno nije dostupna. Pokušaj ponovno.',
+          portal: data.code === 'ALREADY_SUBSCRIBED',
+        })
+      }
+    } catch {
+      setMessage({ text: 'Nema veze s poslužiteljem. Pokušaj ponovno.' })
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
     <div className="pricing-page-wrap">
       <style>{PRICING_CSS}</style>
+
+      {message && (
+        <div role="alert" className="pricing-message">
+          <span>{message.text}{message.portal && <> <a href="/pro">Upravljaj pretplatom</a></>}</span>
+          <button type="button" aria-label="Zatvori poruku" onClick={() => setMessage(null)}>×</button>
+        </div>
+      )}
 
       {/* ═════════════ NAV ═════════════ */}
       <nav className="pricing-nav">
@@ -632,6 +696,7 @@ export default function PretplataPage() {
             <li className="f-yes">NCVVO greške + cheat-sheet</li>
             <li className="f-yes">Pojmovnici i mnemotehnike</li>
             <li className="f-yes">Kalkulator bodova</li>
+            <li className="f-yes">Prijemni: popis studija i izračun za jedan studij</li>
             <li className="f-yes">Speed Drill (200 pravopisnih pitanja)</li>
             <li className="f-yes">Proofreading game (interpunkcija)</li>
             <li className="f-yes">Plagijat detektor (sažetak)</li>
@@ -665,6 +730,7 @@ export default function PretplataPage() {
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
+            <li className="f-yes">Prijemni: izračun za sve studije, usporedba i popis gradiva</li>
             <li className="f-yes">Plan učenja (full)</li>
             <li className="f-no">Statistika napretka i heatmap</li>
             <li className="f-no">Parent dashboard</li>
@@ -684,12 +750,12 @@ export default function PretplataPage() {
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Standard</strong></li>
             <li className="f-star"><strong>Statistika napretka i heatmap</strong></li>
-            <li className="f-ai"><strong>AI Profesor (chat) — 30 poruka/dan</strong></li>
+            <li className="f-ai"><strong>AI Profesor (chat) — 150 poruka mjesečno</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
             <li className="f-ai"><strong>20 AI feedbackova / dan</strong></li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
-            <li className="f-star"><strong>Prijemni priprema</strong></li>
+            <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
             <li className="f-yes">Priority AI queue</li>
             <li className="f-yes">Email support</li>
@@ -755,13 +821,19 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Tjedni izvještaji</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🤖 AI Features (samo Pro)</td></tr>
-              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">30 / dan</td></tr>
+              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">150 / mj</td></tr>
               <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
               <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
               <tr><td className="cell-feature">Personalizirani plan učenja</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Priority AI queue</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🎓 Prijemni</td></tr>
+              <tr><td className="cell-feature">Popis studija i izračun za jedan studij</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Izračun za sve studije</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Usporedba studija</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Popis gradiva</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Spremanje usporedbi</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI uvid u usporedbu</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Priprema za fakultetske prijemne</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
             </tbody>
@@ -779,7 +851,7 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Mogu li otkazati pretplatu kad god?</summary>
             <div className="pricing-faq-answer">
-              Da, pretplatu možeš otkazati u bilo koje vrijeme kroz svoj profil. Nakon otkazivanja zadržavaš pristup do kraja platnog razdoblja, a zatim se vraćaš na Free tier. Bez kazni, bez skrivenih troškova.
+              Da, pretplatu možeš otkazati u bilo koje vrijeme na stranici <a href="/pro">Planovi</a>, pod „Upravljaj pretplatom”. Nakon otkazivanja zadržavaš pristup do kraja platnog razdoblja, a zatim se vraćaš na Free tier. Bez kazni, bez skrivenih troškova.
             </div>
           </details>
 
@@ -793,14 +865,7 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Koliko poruka mogu poslati AI Profesoru u Pro?</summary>
             <div className="pricing-faq-answer">
-              Pro tier ima <strong>30 poruka dnevno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
-            </div>
-          </details>
-
-          <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Što ako moja škola ima cijelu pretplatu?</summary>
-            <div className="pricing-faq-answer">
-              Ako tvoja škola ili razred ima Maturiraj.hr Edu pretplatu, dobit ćeš pristupne podatke od profesora. Edu pretplate uključuju Pro tier za sve učenike + dashboard za nastavnike. Kontaktiraj nas za više informacija.
+              Pro tier ima <strong>150 poruka mjesečno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
             </div>
           </details>
 
@@ -840,9 +905,9 @@ export default function PretplataPage() {
           </details>
 
           <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Što je „Prijemni&quot; u Pro tieru?</summary>
+            <summary className="pricing-faq-question">Što dobivam za prijemne ispite?</summary>
             <div className="pricing-faq-answer">
-              Pored mature, Pro tier uključuje pripremu za <strong>fakultetske prijemne ispite</strong> (medicina, pravo, FER, FSB, Filozofski, Ekonomski, ...). Sadržaj se temelji na arhivi prijemnih ispita iz prošlih godina + AI personalizirani plan vježbanja.
+              Bez plana vidiš popis studija i izračun za jedan studij. Standard donosi izračun za sve studije, usporedbu studija i popis gradiva. Pro uz to uključuje spremanje usporedbi i pripremu za <strong>fakultetske prijemne ispite</strong> (medicina, pravo, FER, FSB, Filozofski, Ekonomski, ...). Sadržaj se temelji na arhivi prijemnih ispita iz prošlih godina + AI personalizirani plan vježbanja.
             </div>
           </details>
 
@@ -867,9 +932,6 @@ export default function PretplataPage() {
       <footer className="pricing-footer">
         <div className="pricing-footer-brand">Maturiraj.hr</div>
         <div>Edukacijska platforma za pripremu državne mature.</div>
-        <div style={{marginTop:12,fontFamily:'var(--mono)',fontSize:10,letterSpacing:'0.8px'}}>
-          🚧 Pretplata u izradi — Stripe Checkout uskoro.
-        </div>
       </footer>
 
     </div>
