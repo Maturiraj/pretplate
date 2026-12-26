@@ -68,7 +68,8 @@ const PLANS = [
 function ProContent() {
   const router      = useRouter()
   const params      = useSearchParams()
-  const { user, isPro } = useAuth()
+  const { user, isPaid, isPro, planType } = useAuth()
+  const ownPlan     = isPro ? 'pro' : isPaid ? planType : null
 
   // Čitaj "from" param — odakle je korisnik došao
   const fromKey     = params.get('from') || ''
@@ -149,11 +150,21 @@ function ProContent() {
   }
 
   const handlePortal = async () => {
+    setError(null)
+    setNotice(null)
     setLoading('portal')
     try {
       const res  = await fetch('/api/stripe/portal', { method: 'POST' })
-      const data = await res.json()
-      if (data.url) window.location.href = data.url
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 401) {
+        router.push('/prijava?redirect=/pro')
+        return
+      }
+      if (!res.ok || !data.url) {
+        setError(data.error || 'Greška pri otvaranju portala.')
+        return
+      }
+      window.location.assign(data.url)
     } catch {
       setError('Greška pri otvaranju portala.')
     } finally {
@@ -164,7 +175,7 @@ function ProContent() {
   // Tekst CTA gumba ovisno o kontekstu
   const getCtaLabel = (plan) => {
     if (loading === plan.id)           return 'Učitavam...'
-    if (isPro && plan.id === 'pro')    return 'Upravljaj planom →'
+    if (ownPlan === plan.id)           return 'Upravljaj planom →'
     if (!CHECKOUT_UI_LIVE)             return 'Naplata uskoro'
     if (!plan.checkoutPlan[billing] && plan.id === 'starter') return 'Standard samo mjesečno'
     if (!plan.checkoutPlan[billing])   return `Godišnji ${plan.name} uskoro`
@@ -173,7 +184,7 @@ function ProContent() {
   }
 
   const isPlanActionAvailable = (plan) => {
-    if (isPro && plan.id === 'pro') return true
+    if (ownPlan === plan.id) return true
     if (!CHECKOUT_UI_LIVE) return false
     return Boolean(plan.checkoutPlan[billing])
   }
@@ -186,7 +197,7 @@ function ProContent() {
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '100px 24px 80px' }}>
 
         {/* Context banner — prikazuje se samo ako dolazi s neke stranice */}
-        {fromKey && !canceled && !isPro && (
+        {fromKey && !canceled && !ownPlan && (
           <div style={{
             display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32,
             padding: '14px 20px', borderRadius: 14,
@@ -237,8 +248,8 @@ function ProContent() {
           </div>
         )}
 
-        {/* Pro active banner */}
-        {isPro && (
+        {/* Active plan banner */}
+        {ownPlan && (
           <div style={{
             display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32,
             padding: '14px 20px', borderRadius: 14,
@@ -247,12 +258,12 @@ function ProContent() {
             <span style={{ fontSize: 22 }}>✓</span>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--green)', marginBottom: 2 }}>
-                Imaš aktivan PRO plan
+                Imaš aktivan {isPro ? 'PRO' : 'Standard'} plan
               </div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                <span onClick={handlePortal} style={{ cursor: 'pointer', color: 'var(--green)', fontWeight: 600, textDecoration: 'underline' }}>
+                <button type="button" onClick={handlePortal} disabled={!!loading} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer', color: 'var(--green)', fontWeight: 600, textDecoration: 'underline' }}>
                   Upravljaj pretplatom →
-                </span>
+                </button>
                 {fromKey && (
                   <span
                     onClick={handleBack}
@@ -342,7 +353,7 @@ function ProContent() {
 
         {/* Error */}
         {error && (
-          <div style={{
+          <div role="alert" style={{
             marginBottom: 24, padding: '12px 16px', borderRadius: 14,
             background: 'rgba(248,113,113,.08)', border: '1px solid rgba(248,113,113,.2)',
             fontSize: 13, color: '#f87171', textAlign: 'center',
@@ -422,7 +433,7 @@ function ProContent() {
               </div>
 
               <button
-                onClick={() => isPro && plan.id === 'pro' ? handlePortal() : handleCheckout(plan)}
+                onClick={() => ownPlan === plan.id ? handlePortal() : handleCheckout(plan)}
                 disabled={!!loading || !isPlanActionAvailable(plan)}
                 style={{
                   width: '100%', padding: '14px', borderRadius: 16,
@@ -443,6 +454,16 @@ function ProContent() {
             </div>
           ))}
         </div>
+
+        {/* Neuspjela naplata gasi plan, ali pretplata i dalje postoji i mora se moći otkazati. */}
+        {user && !ownPlan && (
+          <div style={{ textAlign: 'center', marginBottom: 28, fontSize: 13, color: 'var(--muted)' }}>
+            Već imaš pretplatu?{' '}
+            <button type="button" onClick={handlePortal} disabled={!!loading} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer', color: 'var(--blue)', fontWeight: 600, textDecoration: 'underline' }}>
+              Upravljaj pretplatom ili je otkaži
+            </button>
+          </div>
+        )}
 
         {/* Trust badges */}
         <div style={{
