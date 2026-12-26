@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({ db: null }))
 vi.mock('@/lib/stripe', () => ({ getStripe: vi.fn() }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => mocks.db }))
 
-import { deactivateSubscription, syncSubscriptionToSupabase } from '@/lib/billing/subscriptions'
+import { hasLiveSubscription } from '@/lib/billing/checkoutGuard'
+import { deactivateSubscription, getUserTier, syncSubscriptionToSupabase } from '@/lib/billing/subscriptions'
 
 describe('svaka promjena je jedan poziv baze', () => {
   beforeEach(() => {
@@ -38,5 +39,21 @@ describe('svaka promjena je jedan poziv baze', () => {
 
     expect(mocks.db.rpc.mock.calls.map(([name]) => name)).toEqual(['apply_subscription_state', 'deactivate_subscription'])
     expect(mocks.db.from).not.toHaveBeenCalled()
+  })
+  it('druga pretplata istog plana čeka, a preuzima kad prva prestane', async () => {
+    const pro = (id, end) => syncSubscriptionToSupabase('u1', {
+      id, customer: 'cus_1', status: 'active',
+      items: { data: [{ price: { id: 'price_pro' }, current_period_end: end }] },
+    })
+    const statuses = () => Object.fromEntries(mocks.db.tables.subscriptions.map(sub => [sub.stripe_subscription_id, sub.status]))
+    await pro('sub_a', 4_000_000_000)
+    await pro('sub_b', 4_100_000_000)
+    expect(statuses()).toEqual({ sub_a: 'held', sub_b: 'active' })
+
+    await deactivateSubscription('sub_b')
+    expect(statuses()).toEqual({ sub_a: 'active', sub_b: 'inactive' })
+    expect(await getUserTier('u1')).toBe('pro')
+    // Pretplata koja je čekala i dalje sprječava novu kupnju.
+    expect(await hasLiveSubscription('u1', mocks.db)).toBe(true)
   })
 })

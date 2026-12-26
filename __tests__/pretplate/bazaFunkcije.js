@@ -15,6 +15,16 @@ export function createLockedBillingDb({ deletedUsers = [], rpcErrors = {}, ...se
   function refresh(userId) {
     const rank = sub => sub.current_period_end && new Date(sub.current_period_end) <= new Date() ? 0 : RANK[sub.plan]
     const end = sub => sub.current_period_end ? Date.parse(sub.current_period_end) : Number.MAX_VALUE
+    // Po planu vrijedi samo pretplata s najkasnijim istekom; ostale aktivne čekaju kao 'held'.
+    for (const plan of Object.keys(RANK)) {
+      const candidates = subscriptions
+        .filter(sub => sub.user_id === userId && sub.plan === plan && ['active', 'trialing', 'held'].includes(sub.status))
+        .sort((a, b) => end(b) - end(a))
+      candidates.forEach((sub, index) => {
+        const stripeStatus = sub.held_status ?? sub.status
+        Object.assign(sub, index === 0 ? { status: stripeStatus, held_status: null } : { status: 'held', held_status: stripeStatus })
+      })
+    }
     const best = subscriptions
       .filter(sub => sub.user_id === userId && ['active', 'trialing'].includes(sub.status))
       .sort((a, b) => rank(b) - rank(a) || end(b) - end(a))[0]
@@ -33,14 +43,14 @@ export function createLockedBillingDb({ deletedUsers = [], rpcErrors = {}, ...se
       let sub = subscriptions.find(row => row.stripe_subscription_id === p.p_subscription_id)
       if (sub && sub.user_id !== p.p_user_id) return fail('BILLING_OWNER_MISMATCH')
       if (!sub) subscriptions.push(sub = { user_id: p.p_user_id, stripe_subscription_id: p.p_subscription_id })
-      Object.assign(sub, { plan: p.p_plan, status: p.p_status, stripe_customer_id: p.p_customer_id, current_period_end: p.p_period_end })
+      Object.assign(sub, { plan: p.p_plan, status: p.p_status, held_status: null, stripe_customer_id: p.p_customer_id, current_period_end: p.p_period_end })
       refresh(p.p_user_id)
       return { data: null, error: null }
     },
     deactivate_subscription: ({ p_subscription_id: id }) => {
       const sub = subscriptions.find(row => row.stripe_subscription_id === id)
       if (!sub) return { data: false, error: null }
-      Object.assign(sub, { status: 'inactive', current_period_end: new Date().toISOString() })
+      Object.assign(sub, { status: 'inactive', held_status: null, current_period_end: new Date().toISOString() })
       refresh(sub.user_id)
       return { data: true, error: null }
     },
