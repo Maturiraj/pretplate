@@ -52,6 +52,7 @@ beforeEach(() => {
   vi.stubEnv('PARENT_PORTAL_ENABLED', '')
   vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_test')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID', 'price_starter')
+  vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID', 'price_starter_god')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID', 'price_pro')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_YEARLY_PRICE_ID', 'price_pro_god')
 })
@@ -88,6 +89,63 @@ describe('promjena plana', () => {
     expect((await deliver('customer.subscription.updated', unknown)).status).toBe(503)
     expect(planNow()).toBeNull()
     expect(mocks.db.tables.subscriptions).toHaveLength(0)
+  })
+})
+
+describe('godišnji Standard', () => {
+  const YEAR = 365 * 24 * 3600
+  const inYear = Math.floor(Date.now() / 1000) + YEAR
+  const yearly = (overrides = {}) => stripeSub({ price: 'price_starter_god', plan: 'starter_god', end: inYear, ...overrides })
+  const update = async current => {
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(current)
+    return (await deliver('customer.subscription.updated', current)).status
+  }
+
+  it('kupnja daje Standard na godinu dana, bez Pro prava', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(yearly())
+    const response = await deliver('checkout.session.completed', {
+      mode: 'subscription', subscription: 'sub_a', metadata: { user_id: 'u1', plan: 'starter_god' },
+    })
+    expect(response.status).toBe(200)
+    expect(mocks.db.tables.profiles[0]).toMatchObject({ plan_type: 'starter', pro_expires_at: iso(inYear) })
+    expect(mocks.db.tables.subscriptions[0]).toMatchObject({ plan: 'starter', current_period_end: iso(inYear) })
+    expect(await getUserTier('u1')).toBe('starter')
+  })
+
+  it('obnova produljuje istek, a bez nje pristup prestaje', async () => {
+    useDb({ profiles: [profile()] })
+    expect(await update(yearly({ end: 1 }))).toBe(200)
+    expect(await getUserTier('u1')).toBe('free')
+    expect(await update(yearly())).toBe(200)
+    expect(mocks.db.tables.profiles[0].pro_expires_at).toBe(iso(inYear))
+    expect(await getUserTier('u1')).toBe('starter')
+  })
+
+  it('otkaz na kraju razdoblja čuva pristup do isteka, a kraj pretplate ga ukida', async () => {
+    useDb({ profiles: [profile()] })
+    expect(await update({ ...yearly(), cancel_at_period_end: true })).toBe(200)
+    expect(planNow()).toBe('starter')
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(yearly({ status: 'canceled' }))
+    expect((await deliver('customer.subscription.deleted', yearly({ status: 'canceled' }))).status).toBe(200)
+    expect(planNow()).toBeNull()
+  })
+
+  it.each([
+    ['godišnji Standard → mjesečni Standard', 'price_starter_god', 'price_starter', 'starter'],
+    ['mjesečni Standard → godišnji Standard', 'price_starter', 'price_starter_god', 'starter'],
+    ['godišnji Standard → mjesečni Pro', 'price_starter_god', 'price_pro', 'pro'],
+    ['godišnji Standard → godišnji Pro', 'price_starter_god', 'price_pro_god', 'pro'],
+    ['godišnji Pro → godišnji Standard', 'price_pro_god', 'price_starter_god', 'starter'],
+  ])('%s', async (_, before, after, expected) => {
+    useDb({ profiles: [profile()] })
+    expect(await update(yearly({ price: before }))).toBe(200)
+    const end = inYear + 1000
+    // Metadata ostaje iz prve kupnje; odlučuje cijena.
+    expect(await update(yearly({ price: after, end }))).toBe(200)
+    expect(planNow()).toBe(expected)
+    expect(mocks.db.tables.profiles[0].pro_expires_at).toBe(iso(end))
+    expect(mocks.db.tables.subscriptions).toHaveLength(1)
   })
 })
 
