@@ -1,6 +1,9 @@
 "use client";
+import { TRIAL_OFFER_LIVE } from "@/lib/billing/trialOffer";
 
 export default function TrialBanner({ onStart, onDismiss }) {
+  if (!TRIAL_OFFER_LIVE) return null;
+
   return (
     <div style={{position:"fixed",bottom:0,left:0,right:0,zIndex:200,background:"linear-gradient(135deg,rgba(14,18,32,.98),rgba(10,14,28,.98))",borderTop:"1px solid rgba(62,207,110,.2)",padding:"14px 24px",display:"flex",alignItems:"center",gap:16,flexWrap:"wrap",backdropFilter:"blur(16px)",boxShadow:"0 -8px 40px rgba(0,0,0,.4)"}}>
       <div style={{width:36,height:36,borderRadius:10,background:"rgba(62,207,110,.15)",border:"1px solid rgba(62,207,110,.25)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>
