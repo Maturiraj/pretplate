@@ -4,11 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadPage } from './loadPage'
 import { canAccess } from '@/lib/entitlements'
 
+const mocks = vi.hoisted(() => ({ search: '' }))
+vi.mock('@/lib/billing/checkoutPlans', async original => ({ ...(await original()), CHECKOUT_UI_LIVE: true }))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams(mocks.search),
 }))
 vi.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: null, planType: null, isPaid: false, isPro: false }) }))
-afterEach(cleanup)
+afterEach(() => { cleanup(); mocks.search = '' })
 
 const TIERS = ['free', 'starter', 'pro']
 const allowed = (feature, extra = {}) =>
@@ -52,6 +54,14 @@ it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ograničenje AI-ja nav
   expect(text.match(/150/g)).toHaveLength(1)
   expect(text).toContain('Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.')
   expect(text).not.toMatch(/5–10|nego dovoljn|Simulacije ispita/)
+})
+
+it('iz kalkulatora oba plana nude otključavanje, jer pragove otvara i Standard', async () => {
+  mocks.search = 'from=kalkulator'
+  const Page = await loadPage('app/pro/page.js')
+  render(<Page />)
+  expect(screen.getAllByRole('button', { name: /Otključaj kalkulator/ })).toHaveLength(2)
+  expect(screen.queryByText(/Otključava kalkulator/)).toBeNull()
 })
 
 describe('/pretplata prikazuje istu podjelu', () => {

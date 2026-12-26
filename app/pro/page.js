@@ -189,7 +189,7 @@ function ProContent() {
     if (!CHECKOUT_UI_LIVE)             return 'Naplata uskoro'
     if (!plan.checkoutPlan[billing] && plan.id === 'starter') return 'Standard samo mjesečno'
     if (!plan.checkoutPlan[billing])   return `Godišnji ${plan.name} uskoro`
-    if (fromKey === 'kalkulator' && plan.id === 'pro') return '🔑 Otključaj kalkulator →'
+    if (fromKey === 'kalkulator') return '🔑 Otključaj kalkulator →'
     return `Uzmi ${plan.name} →`
   }
 
@@ -393,7 +393,7 @@ function ProContent() {
                   background: 'rgba(75,123,255,.2)', border: '1px solid rgba(75,123,255,.35)',
                   color: 'var(--blue)', letterSpacing: '.06em', textTransform: 'uppercase',
                 }}>
-                  {fromKey === 'kalkulator' ? '🔑 Otključava kalkulator' : 'Najpopularnije'}
+                  Najpopularnije
                 </div>
               )}
 
