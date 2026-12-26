@@ -11,7 +11,7 @@ vi.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: null, planType: 
 
 import { loadPage } from './loadPage'
 import { CHECKOUT_PLANS } from '@/lib/billing/checkoutPlans'
-import { getPrice, PLANS, PRICES, upgradeOffer } from '@/lib/billing/plans'
+import { formatAmount, getPrice, PLANS, PRICES, upgradeOffer } from '@/lib/billing/plans'
 import { checkPrices, comparePrice, isTestKey } from '@/lib/billing/provjeri-cijene.mjs'
 import { getUpgradeText } from '@/lib/entitlements'
 
@@ -29,8 +29,19 @@ describe('jedan izvor cijena', () => {
       perMonthLabel: '9,99 €/mj',
       total: '119,88',
       totalLabel: '119,88 € godišnje',
-      savingsPercent: 50,
+      savingsPercent: 0,
     })
+  })
+
+  it('cijeli iznos piše bez decimala', () => {
+    expect([500, 1000, 999, 11988].map(formatAmount)).toEqual(['5', '10', '9,99', '119,88'])
+  })
+
+  it.each([[6000, 50], [11988, 0], [12000, 0], [15000, 0]])('godišnja cijena %i centi: ušteda %i %%', async (amountCents, expected) => {
+    vi.resetModules()
+    const source = readFileSync('lib/billing/plans.js', 'utf8').replace('amountCents: 11988', `amountCents: ${amountCents}`)
+    const plans = await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`)
+    expect(plans.getPrice('pro', 'yearly').savingsPercent).toBe(expected)
   })
 
   it('ne izmišlja cijenu plana koji se ne prodaje', () => {
@@ -39,8 +50,8 @@ describe('jedan izvor cijena', () => {
   })
 
   it('zadržava oblik koji simulator već koristi', () => {
-    expect(PLANS.starter).toEqual({ tier: 'starter', name: 'Standard', priceEur: 9.99, priceLabel: '9,99 €/mj', checkoutPlan: 'starter' })
-    expect(upgradeOffer()).toEqual({ planName: 'Pro', price: '19,99 €/mj' })
+    expect(PLANS.starter).toEqual({ tier: 'starter', name: 'Standard', priceEur: 5, priceLabel: '5 €/mj', checkoutPlan: 'starter' })
+    expect(upgradeOffer()).toEqual({ planName: 'Pro', price: '10 €/mj' })
     expect(getUpgradeText('AI_PROFESOR', {})).toContain(PLANS.pro.priceLabel)
   })
 
@@ -48,7 +59,7 @@ describe('jedan izvor cijena', () => {
     'app/pro/page.js', 'app/pretplata/page.js', 'lib/entitlements.js',
     'lib/ab/paywallVariant.js', 'components/shared/UpgradePrompt.jsx',
   ])('%s nema ručno upisane cijene', file => {
-    expect(readFileSync(file, 'utf8')).not.toMatch(/\d+,\d\d ?€|'\d+,\d\d'|119,88/)
+    expect(readFileSync(file, 'utf8')).not.toMatch(/\d+,\d\d ?€|'\d+,\d\d'|119,88|\b(5|10) ?€/)
   })
 })
 
@@ -59,6 +70,8 @@ it('/pro za godišnji plan prikazuje ukupan iznos naplate', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Godišnje/ }))
   expect(screen.getByText(/Naplaćuje se 119,88 € godišnje/)).toBeTruthy()
   expect(screen.queryByText(/6,99/)).toBeNull()
+  // Godišnja cijena sada ne štedi ni posto, pa se ušteda ne spominje.
+  expect(document.body.textContent).not.toMatch(/ušted|−\d+%/)
 })
 
 describe('usporedba sa Stripeom', () => {
@@ -77,6 +90,20 @@ describe('usporedba sa Stripeom', () => {
     expect(comparePrice(PRICES.pro_god, stripePrice)).toEqual([])
     expect(comparePrice(PRICES.pro_god, { ...stripePrice, unit_amount: 9900 })).toEqual(['iznos: očekivano 11988, u Stripeu 9900'])
     expect(comparePrice(PRICES.pro, stripePrice)).toHaveLength(2)
+  })
+
+  it('hvata Stripe cijenu koja je ostala na starom iznosu', async () => {
+    const env = { STRIPE_SECRET_KEY: 'sk_test_x', ...Object.fromEntries(Object.values(PRICES).map(({ priceEnv }) => [priceEnv, priceEnv])) }
+    const old = { [PRICES.starter.priceEnv]: 999, [PRICES.pro.priceEnv]: 1999, [PRICES.pro_god.priceEnv]: 11988 }
+    const fetchImpl = vi.fn(async url => {
+      const id = url.split('/').at(-1)
+      return { ok: true, json: async () => ({ ...stripePrice, unit_amount: old[id], recurring: { interval: id === PRICES.pro_god.priceEnv ? 'year' : 'month', interval_count: 1 } }) }
+    })
+    expect(await checkPrices({ env, fetchImpl })).toEqual([
+      { plan: 'starter', problems: ['iznos: očekivano 500, u Stripeu 999'] },
+      { plan: 'pro', problems: ['iznos: očekivano 1000, u Stripeu 1999'] },
+      { plan: 'pro_god', problems: [] },
+    ])
   })
 
   it('nepostavljenu ili nedostupnu cijenu ne računa kao ispravnu', async () => {

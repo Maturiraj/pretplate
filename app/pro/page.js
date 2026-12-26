@@ -324,7 +324,7 @@ function ProContent() {
           <div className="bill-toggle">
             {[
               { key: 'monthly', label: 'Mjesečno' },
-              { key: 'yearly',  label: 'Godišnje', badge: `−${YEARLY_PRO.savingsPercent}%` },
+              { key: 'yearly',  label: 'Godišnje', badge: YEARLY_PRO.savingsPercent > 0 && `−${YEARLY_PRO.savingsPercent}%` },
             ].map(b => (
               <button key={b.key} onClick={() => {
                 setBilling(b.key)
@@ -410,7 +410,7 @@ function ProContent() {
                 </div>
                 {billing === 'yearly' && plan.id === 'pro' && (
                   <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 700, marginTop: 4 }}>
-                    Naplaćuje se {YEARLY_PRO.totalLabel} · uštedi {YEARLY_PRO.savingsPercent}%
+                    Naplaćuje se {YEARLY_PRO.totalLabel}{YEARLY_PRO.savingsPercent > 0 && ` · uštedi ${YEARLY_PRO.savingsPercent}%`}
                   </div>
                 )}
                 {billing === 'yearly' && plan.id === 'starter' && (
