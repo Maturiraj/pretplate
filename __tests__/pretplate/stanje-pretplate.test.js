@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBillingDb } from './bazaPretplata'
+import { createLockedBillingDb } from './bazaFunkcije'
 
 const mocks = vi.hoisted(() => ({
   db: null,
   stripe: {
     webhooks: { constructEvent: vi.fn() },
-    subscriptions: { retrieve: vi.fn(), update: vi.fn() },
+    subscriptions: { retrieve: vi.fn(), update: vi.fn(), cancel: vi.fn() },
     customers: { retrieve: vi.fn() },
   },
 }))
@@ -34,14 +34,10 @@ const profile = (plan = null) => ({ id: 'u1', plan_type: plan, pro_expires_at: p
 const planNow = () => mocks.db.tables.profiles[0].plan_type
 
 function useDb(seed) {
-  mocks.db = createBillingDb(seed)
-  mocks.db.rpc.mockImplementation(async name => ({
-    data: name === 'claim_stripe_webhook_event' ? { status: 'claimed', claim_token: 't' } : true,
-    error: null,
-  }))
+  mocks.db = createLockedBillingDb(seed)
 }
 function deliver(type, object) {
-  mocks.stripe.webhooks.constructEvent.mockReturnValue({ id: 'evt_1', type, data: { object } })
+  mocks.stripe.webhooks.constructEvent.mockReturnValueOnce({ id: 'evt_1', type, data: { object } })
   return POST(new Request('http://localhost/api/webhook', { method: 'POST', headers: { 'stripe-signature': 's' }, body: '{}' }))
 }
 
@@ -182,8 +178,8 @@ describe('više pretplata', () => {
     expect(await getUserTier('drugi')).toBe('free')
   })
 
-  it('greška pri čitanju ne ostavlja djelomičan otkaz', async () => {
-    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')], errors: { 'subscriptions.select': 'nedostupno' } })
+  it('greška baze pri otkazu ne prolazi tiho', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')], rpcErrors: { deactivate_subscription: 'nedostupno' } })
     await expect(deactivateSubscription('sub_a')).rejects.toThrow(/nedostupno/)
     expect(mocks.db.tables.subscriptions[0].status).toBe('active')
   })
@@ -230,5 +226,117 @@ describe('zakašnjeli događaji', () => {
     mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'unpaid', price: 'price_stara' }))
     expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
     expect(planNow()).toBeNull()
+  })
+})
+
+describe('istodobni i ponovljeni događaji', () => {
+  it('upis ide samo kroz funkcije baze', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    await deliver('customer.subscription.updated', stripeSub())
+    expect(mocks.db.from).not.toHaveBeenCalled()
+    expect(mocks.db.rpc).toHaveBeenCalledWith('apply_subscription_state', {
+      p_user_id: 'u1', p_subscription_id: 'sub_a', p_customer_id: 'cus_1',
+      p_plan: 'pro', p_status: 'active', p_period_end: iso(FUTURE),
+    })
+  })
+
+  it('istodobni događaji dviju pretplata ostavljaju bolji plan', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro'), row('sub_b', 'starter')], profiles: [profile('pro')] })
+    const state = { sub_a: stripeSub({ status: 'canceled' }), sub_b: stripeSub({ id: 'sub_b', price: 'price_starter' }) }
+    mocks.stripe.subscriptions.retrieve.mockImplementation(async id => state[id])
+    const responses = await Promise.all([
+      deliver('customer.subscription.deleted', state.sub_a),
+      deliver('customer.subscription.updated', state.sub_b),
+    ])
+    expect(responses.map(({ status }) => status)).toEqual([200, 200])
+    expect(planNow()).toBe('starter')
+  })
+
+  it('ponovljeni događaj ne dodaje redak i ne mijenja plan', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    for (let i = 0; i < 3; i += 1) expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
+    expect(mocks.db.tables.subscriptions).toHaveLength(1)
+    expect(planNow()).toBe('pro')
+  })
+
+  it('pretplata ne prelazi drugom korisniku', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro', { user_id: 'u2' })], profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(planNow()).toBeNull()
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('obrisani korisnik', () => {
+  const checkout = { mode: 'subscription', subscription: 'sub_a', metadata: { user_id: 'u1', plan: 'pro' } }
+
+  it.each([
+    ['customer.subscription.updated', stripeSub(), {}],
+    ['customer.subscription.updated', stripeSub(), { status: 'past_due' }],
+    ['customer.subscription.updated', stripeSub(), { price: 'price_nepoznat' }],
+    ...['past_due', 'unpaid', 'paused', 'incomplete'].map(status =>
+      ['customer.subscription.updated', stripeSub(), { status, price: 'price_nepoznat' }]),
+    ['checkout.session.completed', checkout, {}],
+  ])('%s otkazuje pretplatu u Stripeu (%#)', async (type, object, current) => {
+    useDb({ deletedUsers: ['u1'] })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub(current))
+    expect((await deliver(type, object)).status).toBe(200)
+    expect(mocks.stripe.subscriptions.cancel).toHaveBeenCalledExactlyOnceWith('sub_a')
+    expect(mocks.stripe.subscriptions.update).not.toHaveBeenCalled()
+    expect(mocks.db.tables.subscriptions).toHaveLength(0)
+  })
+
+  it.each(['customer.subscription.deleted', 'customer.subscription.updated'])('%s nakon otkaza ne pada i ne otkazuje ponovno', async type => {
+    useDb({ deletedUsers: ['u1'] })
+    const ended = stripeSub({ status: 'canceled' })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(ended)
+    expect((await deliver(type, ended)).status).toBe(200)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['korisnik postoji, a profil nedostaje', async () => ({ data: { user: { id: 'u1' } }, error: null })],
+    ['provjera računa nije uspjela', async () => ({ data: { user: null }, error: { status: 500, code: 'unexpected_failure' } })],
+    ['404 bez potvrde da korisnika nema', async () => ({ data: { user: null }, error: { status: 404 } })],
+    ['provjera računa je prekinuta', async () => { throw new Error('mreža') }],
+  ])('%s: ne otkazuje, nego traži ponovnu dostavu', async (_, getUserById) => {
+    useDb({})
+    mocks.db.auth.admin.getUserById = vi.fn(getUserById)
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it('pretplatu koja u bazi pripada drugom korisniku ne otkazuje', async () => {
+    useDb({ deletedUsers: ['u1'], subscriptions: [row('sub_a', 'pro', { user_id: 'u2' })], profiles: [{ id: 'u2', plan_type: 'pro' }] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+    expect(planNow()).toBe('pro')
+  })
+
+  it('kad se redak pretplate ne može pročitati, ne otkazuje', async () => {
+    useDb({ deletedUsers: ['u1'], errors: { 'subscriptions.select': 'nedostupno' } })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it('postojećem korisniku ne otkazuje neplaćenu pretplatu koje nema u bazi', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'unpaid', price: 'price_nepoznat' }))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it('kad otkaz u Stripeu ne uspije, traži ponovnu dostavu', async () => {
+    useDb({ deletedUsers: ['u1'] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    mocks.stripe.subscriptions.cancel.mockRejectedValueOnce(new Error('mreža'))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
   })
 })

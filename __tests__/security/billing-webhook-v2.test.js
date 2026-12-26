@@ -243,7 +243,9 @@ describe('BIL-P0-01 canonical Stripe webhook', () => {
     await expect(response.json()).resolves.toMatchObject({
       code: 'BILLING_MAPPING_REJECTED',
     })
-    expect(mocks.from).not.toHaveBeenCalled()
+    const written = mocks.rpc.mock.calls.map(([name]) => name)
+    expect(written).not.toContain('apply_subscription_state')
+    expect(written).not.toContain('deactivate_subscription')
     expect(mocks.rpc).toHaveBeenLastCalledWith('fail_stripe_webhook_event', {
       p_event_id: 'evt_phase0_123',
       p_claim_token: CLAIM_TOKEN,

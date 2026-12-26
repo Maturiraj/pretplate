@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBillingDb } from './bazaPretplata'
+import { createLockedBillingDb } from './bazaFunkcije'
 
 const mocks = vi.hoisted(() => ({ db: null, stripe: { subscriptions: { retrieve: vi.fn() }, checkout: { sessions: { retrieve: vi.fn() } } }, track: vi.fn(() => Promise.resolve()) }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }))
@@ -19,7 +19,7 @@ const broken = { errors: { 'subscriptions.select': 'nedostupno' } }
 const familyDown = subscriptions => {
   vi.stubEnv('PARENT_LINKING_V2_ENABLED', 'true')
   vi.stubEnv('PARENT_PORTAL_ENABLED', 'true')
-  mocks.db = createBillingDb({ subscriptions })
+  mocks.db = createLockedBillingDb({ subscriptions })
   mocks.db.rpc.mockResolvedValue({ data: null, error: { message: 'nedostupno' } })
 }
 async function expectRetry(response) {
@@ -34,13 +34,13 @@ async function expectRetry(response) {
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   mocks.track.mockClear()
-  mocks.db = createBillingDb()
+  mocks.db = createLockedBillingDb()
 })
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
 describe('greška baze nije besplatan plan', () => {
   it('ruta traži ponovni pokušaj, ne otvara pristup i ne bilježi ponudu', async () => {
-    mocks.db = createBillingDb({ subscriptions: paid('pro'), ...broken })
+    mocks.db = createLockedBillingDb({ subscriptions: paid('pro'), ...broken })
     await expectRetry(await requirePro(new Request('http://localhost')))
     await expectRetry(await requireStandardOrPro(new Request('http://localhost')))
     expect(mocks.track).not.toHaveBeenCalled()
@@ -54,12 +54,12 @@ describe('greška baze nije besplatan plan', () => {
   })
 
   it('plaćeni korisnik prolazi kad baza radi', async () => {
-    mocks.db = createBillingDb({ subscriptions: paid('pro') })
+    mocks.db = createLockedBillingDb({ subscriptions: paid('pro') })
     expect(await requirePro(new Request('http://localhost'))).toBeNull()
   })
 
   it('getUserTier za postojeće pozivatelje ostaje isti, loadUserTier javlja grešku', async () => {
-    mocks.db = createBillingDb({ subscriptions: paid('pro'), ...broken })
+    mocks.db = createLockedBillingDb({ subscriptions: paid('pro'), ...broken })
     expect(await getUserTier('u1')).toBe('free')
     await expect(loadUserTier('u1')).rejects.toMatchObject({ code: 'TIER_UNAVAILABLE', knownTier: 'free' })
   })
@@ -89,7 +89,7 @@ describe('osvježavanje pretplate', () => {
   })
 
   it('ne proglašava korisnika besplatnim zbog greške baze', async () => {
-    mocks.db = createBillingDb({ subscriptions: paid('pro'), ...broken })
+    mocks.db = createLockedBillingDb({ subscriptions: paid('pro'), ...broken })
     await expectRetry(await call())
   })
 
@@ -99,7 +99,7 @@ describe('osvježavanje pretplate', () => {
   })
 
   it('potvrđena kupnja ostaje potvrđena i kad naknadno čitanje prava padne', async () => {
-    mocks.db = createBillingDb({ profiles: [{ id: 'u1', plan_type: null, pro_expires_at: null }] })
+    mocks.db = createLockedBillingDb({ profiles: [{ id: 'u1', plan_type: null, pro_expires_at: null }] })
     const from = mocks.db.from.getMockImplementation()
     // Pada samo čitanje prava, koje jedino traži stupac customer_id.
     mocks.db.from.mockImplementation(table => {
