@@ -56,7 +56,6 @@ const PLANS = [
       { text: 'Kalkulator — preporuke + analitika',    included: true },
       { text: 'Simulacije ispita',                      included: true },
       { text: 'Personalizirane preporuke',              included: true },
-      { text: 'Prioritetna podrška',                   included: true },
     ],
   },
 ]
@@ -478,7 +477,7 @@ function ProContent() {
             CHECKOUT_UI_LIVE ? '🔒 Sigurno plaćanje · Stripe' : '⏳ Naplata uskoro · Stripe spreman',
             '↩ Otkaži bilo kada',
             '⚡ Pristup odmah',
-            fromKey ? `↩ Vraća te na ${fromInfo.label}` : '🇭🇷 HR + BiH podrška',
+            ...(fromKey ? [`↩ Vraća te na ${fromInfo.label}`] : []),
           ].map(t => (
             <span key={t}>{t}</span>
           ))}
