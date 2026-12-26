@@ -36,11 +36,12 @@ function createStripe({ subscriptions = [], customers = [] } = {}) {
     checkout: {
       sessions: {
         create: vi.fn(async ({ customer }) => {
-          const session = { id: `cs_${sessions.length + 1}`, customer, status: 'open' }
+          const session = { id: `cs_${sessions.length + 1}`, customer, status: 'open', created: 1 }
           sessions.push(session)
           return { ...session, url: `https://checkout.stripe.com/${session.id}` }
         }),
         list: vi.fn(async ({ customer }) => ({ data: sessions.filter(s => s.customer === customer && s.status === 'open').map(s => ({ ...s })) })),
+        retrieve: vi.fn(async id => ({ ...sessions.find(s => s.id === id) })),
         expire: vi.fn(async id => {
           const session = sessions.find(s => s.id === id)
           if (session.status !== 'open') throw new Error('Session is not open')
@@ -124,11 +125,25 @@ describe('zaštita od druge pretplate', () => {
     expect(openSessions().map(s => s.id)).toEqual(['cs_2'])
   })
 
-  it('istodobni checkouti ostavljaju najviše jednu otvorenu sesiju', async () => {
+  it('istodobni checkouti ostavljaju točno jednu otvorenu sesiju i samo nju vraćaju', async () => {
     const responses = await Promise.all([buy('starter'), buy('pro'), buy('pro')])
     expect(mocks.stripe.state.customers).toHaveLength(1)
-    expect(openSessions().length).toBeLessThanOrEqual(1)
-    for (const response of responses) expect([200, 409]).toContain(response.status)
+    expect(openSessions()).toHaveLength(1)
+    const won = responses.filter(({ status }) => status === 200)
+    expect(won).toHaveLength(1)
+    expect((await won[0].json()).url).toContain(openSessions()[0].id)
+    expect(responses.filter(({ status }) => status === 409)).toHaveLength(2)
+  })
+
+  it('starija sesija koja je upravo plaćena zaustavlja novu', async () => {
+    await buy('starter')
+    mocks.stripe.checkout.sessions.expire.mockImplementationOnce(async () => {
+      mocks.stripe.state.sessions[0].status = 'complete'
+      throw new Error('Session is not open')
+    })
+    const response = await buy('pro')
+    expect(response.status).toBe(409)
+    expect(openSessions()).toHaveLength(0)
   })
 
   it('kad provjera u Stripeu ne uspije, korisnik ne dobiva poveznicu', async () => {

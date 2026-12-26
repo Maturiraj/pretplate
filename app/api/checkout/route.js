@@ -17,7 +17,7 @@ const PLANOVI = {
 
 function alreadySubscribed() {
   return NextResponse.json(
-    { error: 'Već imaš pretplatu. Upravljaj njome kroz portal.', code: 'ALREADY_SUBSCRIBED' },
+    { error: 'Već imaš pretplatu. Upravljaj njome kroz portal. Ako je tek plaćena, pričekaj minutu.', code: 'ALREADY_SUBSCRIBED' },
     { status: 409 }
   )
 }
