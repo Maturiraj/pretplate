@@ -75,7 +75,7 @@ describe('billing plan derivation fails closed', () => {
   })
 
   it('performs no database write when plan derivation is unknown', async () => {
-    const db = { from: vi.fn() }
+    const db = { from: vi.fn(), rpc: vi.fn() }
 
     await expect(syncSubscriptionToSupabase(
       'user_test',
@@ -83,6 +83,7 @@ describe('billing plan derivation fails closed', () => {
       db
     )).rejects.toThrow(/Unrecognised Stripe price/)
     expect(db.from).not.toHaveBeenCalled()
+    expect(db.rpc).not.toHaveBeenCalled()
   })
 
   it('derives the plan before creating the default admin client', () => {

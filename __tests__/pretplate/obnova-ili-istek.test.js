@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createBillingDb } from './bazaPretplata'
+import { createLockedBillingDb } from './bazaFunkcije'
 
 const mocks = vi.hoisted(() => ({ db: null, stripe: { subscriptions: { retrieve: vi.fn() } } }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }))
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.stubEnv('BILLING_CHECKOUT_ENABLED', 'true')
   vi.stubEnv('BILLING_V2_ENABLED', 'true')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID', 'price_starter_god')
-  mocks.db = createBillingDb({
+  mocks.db = createLockedBillingDb({
     profiles: [{ id: 'u1', plan_type: 'starter', pro_expires_at: iso(END) }],
     subscriptions: [{
       user_id: 'u1', plan: 'starter', status: 'active', stripe_customer_id: 'cus_1',
