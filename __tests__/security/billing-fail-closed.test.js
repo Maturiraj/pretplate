@@ -66,12 +66,12 @@ describe('billing plan derivation fails closed', () => {
     )).toThrow(/Unrecognised Stripe price/)
   })
 
-  it('rejects a metadata tier that disagrees with the allowlisted price tier', () => {
+  it('takes the tier from the allowlisted price when plan metadata is stale', () => {
     vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID', 'price_known_starter')
 
-    expect(() => derivePlanFromStripe(
+    expect(derivePlanFromStripe(
       subscription({ plan: 'pro', price: 'price_known_starter' })
-    )).toThrow(/metadata\/price tier mismatch/)
+    )).toBe('starter')
   })
 
   it('performs no database write when plan derivation is unknown', async () => {

@@ -42,7 +42,7 @@ function errorCodeFor(error) {
   if (error instanceof WebhookContractError) return error.code
 
   const message = error instanceof Error ? error.message : String(error)
-  if (/unrecognised stripe price|metadata\/price tier mismatch|metadata plan/i.test(message)) {
+  if (/unrecognised stripe price/i.test(message)) {
     return 'BILLING_MAPPING_REJECTED'
   }
   if (/cannot resolve user/i.test(message)) return 'USER_RESOLUTION_FAILED'
@@ -90,22 +90,14 @@ async function failEvent(supabase, eventId, claimToken, errorCode) {
   return !error && data === true
 }
 
-function assertMetadataAgreement(session, subscription) {
+// Samo vlasnik mora biti isti. Plan određuje cijena, ne metadata.
+function assertUserAgreement(session, subscription) {
   const sessionUserId = session.metadata?.user_id
   const subscriptionUserId = subscription.metadata?.user_id
   if (sessionUserId && subscriptionUserId && sessionUserId !== subscriptionUserId) {
     throw new WebhookContractError(
       'STRIPE_USER_METADATA_MISMATCH',
       'Checkout and subscription user metadata disagree'
-    )
-  }
-
-  const sessionPlan = session.metadata?.plan
-  const subscriptionPlan = subscription.metadata?.plan
-  if (sessionPlan && subscriptionPlan && sessionPlan !== subscriptionPlan) {
-    throw new WebhookContractError(
-      'STRIPE_PLAN_METADATA_MISMATCH',
-      'Checkout and subscription plan metadata disagree'
     )
   }
 }
@@ -151,7 +143,7 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
     expand: ['items.data.price'],
   })
 
-  assertMetadataAgreement(session, subscription)
+  assertUserAgreement(session, subscription)
 
   const metadataPatch = {}
   if (!subscription.metadata?.user_id && session.metadata?.user_id) {
@@ -172,9 +164,9 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
     )
   }
 
-  // derivePlanFromStripe runs before the helper's first DB write. Unknown prices
-  // and plan/price metadata mismatches therefore fail closed.
-  await syncSubscriptionToSupabase(userId, subscription, supabase)
+  // derivePlanFromStripe runs before the helper's first DB write, so unknown
+  // prices fail closed.
+  const { plan } = await syncSubscriptionToSupabase(userId, subscription, supabase)
 
   if (Object.keys(metadataPatch).length > 0) {
     await stripe.subscriptions.update(subscriptionId, {
@@ -183,12 +175,22 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
   }
 
   trackPaywallEventServer(userId, PAYWALL_EVENTS.CHECKOUT_COMPLETED, {
-    tier: subscription.metadata?.plan ?? 'unknown',
+    tier: plan,
     source: 'stripe_checkout',
   }).catch(() => {})
 }
 
-async function handleSubscriptionUpsert(subscription, supabase, stripe) {
+// Događaji mogu stići kasno i izvan redoslijeda, pa njihov sadržaj nije mjerodavan:
+// zakašnjeli "updated" vratio bi plan nakon otkaza. Upisuje se trenutno stanje.
+async function handleSubscriptionUpsert(subscriptionId, supabase, stripe) {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+    expand: ['items.data.price'],
+  })
+  if (subscription.status === 'canceled') {
+    await deactivateSubscription(subscriptionId, supabase)
+    return
+  }
+
   const userId = await resolveUserId(subscription, supabase, stripe)
   if (!userId) {
     throw new WebhookContractError(
@@ -207,7 +209,7 @@ async function processEvent(event, supabase, stripe) {
 
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
-      await handleSubscriptionUpsert(event.data.object, supabase, stripe)
+      await handleSubscriptionUpsert(event.data.object.id, supabase, stripe)
       break
 
     case 'customer.subscription.deleted':

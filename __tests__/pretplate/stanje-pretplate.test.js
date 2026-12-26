@@ -1,0 +1,156 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createBillingDb } from './bazaPretplata'
+
+const mocks = vi.hoisted(() => ({
+  db: null,
+  stripe: {
+    webhooks: { constructEvent: vi.fn() },
+    subscriptions: { retrieve: vi.fn(), update: vi.fn() },
+    customers: { retrieve: vi.fn() },
+  },
+}))
+vi.mock('@/lib/stripe', () => ({ getStripe: () => mocks.stripe }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => mocks.db }))
+vi.mock('@/lib/analytics/paywallEvents', () => ({
+  PAYWALL_EVENTS: {}, trackPaywallEventServer: vi.fn(() => Promise.resolve()),
+}))
+
+import { POST } from '@/app/api/webhook/route'
+import { deactivateSubscription, getUserTier, syncSubscriptionToSupabase } from '@/lib/billing/subscriptions'
+
+const FUTURE = 4_000_000_000
+const iso = seconds => new Date(seconds * 1000).toISOString()
+
+const stripeSub = ({ id = 'sub_a', price = 'price_pro', status = 'active', plan = 'pro', end = FUTURE } = {}) => ({
+  id, status, customer: 'cus_1',
+  metadata: { user_id: 'u1', plan },
+  items: { data: [{ price: { id: price }, current_period_end: end }] },
+})
+const row = (id, plan, overrides = {}) => ({
+  user_id: 'u1', plan, status: 'active', stripe_customer_id: 'cus_1',
+  stripe_subscription_id: id, current_period_end: iso(FUTURE), updated_at: '2026-01-01T00:00:00Z', ...overrides,
+})
+const profile = (plan = null) => ({ id: 'u1', plan_type: plan, pro_expires_at: plan ? iso(FUTURE) : null })
+const planNow = () => mocks.db.tables.profiles[0].plan_type
+
+function useDb(seed) {
+  mocks.db = createBillingDb(seed)
+  mocks.db.rpc.mockImplementation(async name => ({
+    data: name === 'claim_stripe_webhook_event' ? { status: 'claimed', claim_token: 't' } : true,
+    error: null,
+  }))
+}
+function deliver(type, object) {
+  mocks.stripe.webhooks.constructEvent.mockReturnValue({ id: 'evt_1', type, data: { object } })
+  return POST(new Request('http://localhost/api/webhook', { method: 'POST', headers: { 'stripe-signature': 's' }, body: '{}' }))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubEnv('BILLING_V2_ENABLED', 'true')
+  vi.stubEnv('PARENT_PORTAL_ENABLED', '')
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_test')
+  vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID', 'price_starter')
+  vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID', 'price_pro')
+  vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_YEARLY_PRICE_ID', 'price_pro_god')
+})
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
+
+describe('promjena plana', () => {
+  it.each([
+    ['nadogradnja', 'price_pro', 'starter', 'pro'],
+    ['prelazak na niži plan', 'price_starter', 'pro', 'starter'],
+  ])('%s: vrijedi cijena, ne metadata s kupnje', async (_, price, metadataPlan, expected) => {
+    useDb({ subscriptions: [row('sub_a', metadataPlan)], profiles: [profile(metadataPlan)] })
+    const changed = stripeSub({ price, plan: metadataPlan })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(changed)
+
+    expect((await deliver('customer.subscription.updated', changed)).status).toBe(200)
+    expect(planNow()).toBe(expected)
+    expect(mocks.db.tables.subscriptions[0].plan).toBe(expected)
+  })
+
+  it('checkout potvrđuje i kad se metadata plana razilazi', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ price: 'price_starter', plan: 'pro' }))
+    const response = await deliver('checkout.session.completed', {
+      mode: 'subscription', subscription: 'sub_a', metadata: { user_id: 'u1', plan: 'starter' },
+    })
+    expect(response.status).toBe(200)
+    expect(planNow()).toBe('starter')
+  })
+
+  it('nepoznata cijena ne daje pristup', async () => {
+    useDb({ profiles: [profile()] })
+    const unknown = stripeSub({ price: 'price_nepoznat' })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(unknown)
+    expect((await deliver('customer.subscription.updated', unknown)).status).toBe(503)
+    expect(planNow()).toBeNull()
+    expect(mocks.db.tables.subscriptions).toHaveLength(0)
+  })
+})
+
+describe('više pretplata', () => {
+  it('otkaz jedne zadržava plan druge aktivne', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro'), row('sub_b', 'starter')], profiles: [profile('pro')] })
+    await deactivateSubscription('sub_a')
+    expect(planNow()).toBe('starter')
+    await deactivateSubscription('sub_b')
+    expect(planNow()).toBeNull()
+    expect(mocks.db.tables.profiles[0].pro_expires_at).toBeNull()
+  })
+
+  it('sinkronizacija neaktivne ili niže pretplate ne briše viši plan', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')] })
+    await syncSubscriptionToSupabase('u1', stripeSub({ id: 'sub_b', price: 'price_starter', status: 'past_due' }))
+    expect(planNow()).toBe('pro')
+    await syncSubscriptionToSupabase('u1', stripeSub({ id: 'sub_b', price: 'price_starter' }))
+    expect(planNow()).toBe('pro')
+  })
+
+  it('istekli Pro ne prekriva važeći Standard', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro', { current_period_end: iso(1) })], profiles: [profile('pro')] })
+    await syncSubscriptionToSupabase('u1', stripeSub({ id: 'sub_b', price: 'price_starter' }))
+    expect(planNow()).toBe('starter')
+  })
+
+  it('poslužitelj računa isti plan kao profil', async () => {
+    useDb({
+      subscriptions: [row('sub_a', 'pro'), row('sub_b', 'starter', { updated_at: '2026-06-01T00:00:00Z' })],
+      profiles: [profile('pro')],
+    })
+    expect(await getUserTier('u1')).toBe('pro')
+    expect(await getUserTier('drugi')).toBe('free')
+  })
+
+  it('greška pri čitanju ne ostavlja djelomičan otkaz', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')], errors: { 'subscriptions.select': 'nedostupno' } })
+    await expect(deactivateSubscription('sub_a')).rejects.toThrow(/nedostupno/)
+    expect(mocks.db.tables.subscriptions[0].status).toBe('active')
+  })
+})
+
+describe('zakašnjeli događaji', () => {
+  it.each(['customer.subscription.created', 'customer.subscription.updated'])('%s nakon otkaza ne vraća plan', async type => {
+    useDb({ subscriptions: [row('sub_a', 'pro', { status: 'inactive' })], profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'canceled' }))
+    expect((await deliver(type, stripeSub())).status).toBe(200)
+    expect(planNow()).toBeNull()
+    expect(mocks.db.tables.subscriptions[0].status).toBe('inactive')
+  })
+
+  it('otkaz vrijedi i kad cijena više nije na popisu', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'canceled', price: 'price_stara' }))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
+    expect(planNow()).toBeNull()
+  })
+
+  it('kad Stripe nije dostupan, traži ponovnu dostavu i ne mijenja pravo', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')] })
+    mocks.stripe.subscriptions.retrieve.mockRejectedValue(new Error('mreža'))
+    expect((await deliver('customer.subscription.updated', stripeSub({ status: 'past_due' }))).status).toBe(503)
+    expect(planNow()).toBe('pro')
+  })
+})
