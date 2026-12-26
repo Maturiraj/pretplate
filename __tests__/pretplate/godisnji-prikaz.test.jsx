@@ -40,13 +40,13 @@ it('/pretplata uz mjesečnu cijenu kaže koliko se godišnje naplaćuje odjednom
   const notes = [...container.querySelectorAll('.pricing-tier-yearly')].map(note => note.textContent)
   expect(notes).toHaveLength(2)
   expect(container.querySelector('.pricing-tier-yearly a').getAttribute('href')).toBe('/pro?billing=yearly&from=kalkulator')
-  expect(notes[0]).toContain('4,17€/mj uz godišnju naplatu: 50 € odjednom, obnavlja se svake godine · ušteda 16%')
+  expect(notes[0]).toContain('3,75€/mj uz godišnju naplatu: 45 € odjednom, obnavlja se svake godine · ušteda 25%')
   expect(notes[1]).toContain('7,50€/mj uz godišnju naplatu: 90 € odjednom, obnavlja se svake godine · ušteda 25%')
 })
 
 it('poziv na nadogradnju navodi godišnju cijenu pravog plana', () => {
   const { container, rerender } = render(<UpgradePrompt target="starter" />)
-  expect(container.textContent).toContain('ili godišnje: 50 € odjednom, obnavlja se svake godine')
+  expect(container.textContent).toContain('ili godišnje: 45 € odjednom, obnavlja se svake godine')
   rerender(<UpgradePrompt target="pro" />)
   expect(container.textContent).toContain('ili godišnje: 90 € odjednom, obnavlja se svake godine')
 })

@@ -47,11 +47,11 @@ describe('jedan izvor cijena', () => {
   it('godišnji Standard daje mjesečni i ukupni iznos te izračunatu uštedu', () => {
     expect(getPrice('starter', 'yearly')).toEqual({
       checkoutPlan: 'starter_god',
-      perMonth: '4,17',
-      perMonthLabel: '4,17 €/mj',
-      total: '50',
-      totalLabel: '50 € godišnje',
-      savingsPercent: 16,
+      perMonth: '3,75',
+      perMonthLabel: '3,75 €/mj',
+      total: '45',
+      totalLabel: '45 € godišnje',
+      savingsPercent: 25,
     })
   })
 
@@ -82,9 +82,9 @@ it('/pro za godišnji plan prikazuje ukupan iznos naplate', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Godišnje/ }))
   expect(screen.getByText(/Naplaćuje se 90 € odjednom, obnavlja se svake godine · ušteda 25%/)).toBeTruthy()
   expect(screen.queryByText(/6,99/)).toBeNull()
-  expect(screen.getByRole('button', { name: /Godišnje/ }).textContent).toContain('do −25%')
-  expect(screen.getByText(/Naplaćuje se 50 € odjednom, obnavlja se svake godine · ušteda 16%/)).toBeTruthy()
-  expect(screen.getByText('4,17€')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Godišnje/ }).textContent).toBe('Godišnje−25%')
+  expect(screen.getByText(/Naplaćuje se 45 € odjednom, obnavlja se svake godine · ušteda 25%/)).toBeTruthy()
+  expect(screen.getByText('3,75€')).toBeTruthy()
 })
 
 describe('usporedba sa Stripeom', () => {
@@ -107,7 +107,7 @@ describe('usporedba sa Stripeom', () => {
 
   it('hvata Stripe cijenu koja je ostala na starom iznosu', async () => {
     const env = { STRIPE_SECRET_KEY: 'sk_test_x', ...Object.fromEntries(Object.values(PRICES).map(({ priceEnv }) => [priceEnv, priceEnv])) }
-    const old = { [PRICES.starter.priceEnv]: 999, [PRICES.starter_god.priceEnv]: 5000, [PRICES.pro.priceEnv]: 1999, [PRICES.pro_god.priceEnv]: 11988 }
+    const old = { [PRICES.starter.priceEnv]: 999, [PRICES.starter_god.priceEnv]: 4500, [PRICES.pro.priceEnv]: 1999, [PRICES.pro_god.priceEnv]: 11988 }
     const fetchImpl = vi.fn(async url => {
       const id = url.split('/').at(-1)
       return { ok: true, json: async () => ({ ...stripePrice, unit_amount: old[id], recurring: { interval: id.includes('YEARLY') ? 'year' : 'month', interval_count: 1 } }) }

@@ -9,7 +9,7 @@ import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
-import { getPrice, MAX_YEARLY_SAVINGS, yearlyTerms } from '@/lib/billing/plans'
+import { getPrice, YEARLY_BADGE, yearlyTerms } from '@/lib/billing/plans'
 
 const PLANS = [
   {
@@ -322,7 +322,7 @@ function ProContent() {
           <div className="bill-toggle">
             {[
               { key: 'monthly', label: 'Mjesečno' },
-              { key: 'yearly',  label: 'Godišnje', badge: MAX_YEARLY_SAVINGS > 0 && `do −${MAX_YEARLY_SAVINGS}%` },
+              { key: 'yearly',  label: 'Godišnje', badge: YEARLY_BADGE },
             ].map(b => (
               <button key={b.key} onClick={() => {
                 setBilling(b.key)
