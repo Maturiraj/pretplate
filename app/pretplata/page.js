@@ -1,7 +1,9 @@
 // app/pretplata/page.js
 'use client'
 
+import { useState } from 'react'
 import { useClientState } from '@/lib/hooks/useClientState'
+import { isValidFromKey } from '@/lib/billing/fromMap'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/hooks/useAuth'
 import {
@@ -45,6 +47,39 @@ const PRICING_CSS = `
     transition: color 0.15s ease;
   }
   .pricing-nav-link:hover { color: var(--gold); }
+
+  .pricing-message {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 200;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--s1);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--t1);
+  }
+  .pricing-message a { color: var(--gold); font-weight: 700; }
+  .pricing-message button {
+    min-width: 32px;
+    min-height: 32px;
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
 
   .pricing-hero {
     max-width: 900px;
@@ -538,7 +573,15 @@ function BackButton() {
   )
 }
 
+// "from" kaže odakle je korisnik došao; checkout ga vraća onamo nakon kupnje.
+function readFrom() {
+  const from = new URLSearchParams(window.location.search).get('from')
+  return isValidFromKey(from) ? from : undefined
+}
+
 export default function PretplataPage() {
+  const [message, setMessage] = useState(null) // { text, portal? }
+  const [loading, setLoading] = useState(false)
   // Trenutni plan iz kanonskog izvora entitlementa (profiles.plan_type preko useAuth) —
   // fail-closed + validacija isteka (pro_expires_at). Prije se čitao user_metadata.tier
   // koji se NIGDJE u aplikaciji ne upisuje, uz fallback na localStorage 'mt.tier', pa su
@@ -557,30 +600,51 @@ export default function PretplataPage() {
     }
     if (targetTier === tier) return
     if (!CHECKOUT_UI_LIVE) {
-      alert(CHECKOUT_UNAVAILABLE_COPY)
+      setMessage({ text: CHECKOUT_UNAVAILABLE_COPY })
       return
     }
+    if (loading) return
     const planId = targetTier === 'standard' ? 'starter' : 'pro'
-    const response = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: planId }),
-    })
-    const data = await response.json()
-    if (data.url) {
-      window.location.href = data.url
-    } else if (response.status === 503 || data.code === 'FEATURE_DISABLED') {
-      alert(CHECKOUT_UNAVAILABLE_COPY)
-    } else if (data.error === 'Nisi prijavljen') {
-      window.location.href = '/auth'
-    } else {
-      alert('Greška: ' + data.error)
+    const from = readFrom()
+    setMessage(null)
+    setLoading(true)
+    try {
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planId, from }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok && data.url) {
+        window.location.assign(data.url)
+      } else if (response.status === 401) {
+        const back = from ? `/pretplata?from=${from}` : '/pretplata'
+        window.location.assign(`/prijava?redirect=${encodeURIComponent(back)}`)
+      } else if (response.status === 503 || data.code === 'FEATURE_DISABLED') {
+        setMessage({ text: CHECKOUT_UNAVAILABLE_COPY })
+      } else {
+        setMessage({
+          text: data.error || 'Kupnja trenutačno nije dostupna. Pokušaj ponovno.',
+          portal: data.code === 'ALREADY_SUBSCRIBED',
+        })
+      }
+    } catch {
+      setMessage({ text: 'Nema veze s poslužiteljem. Pokušaj ponovno.' })
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
     <div className="pricing-page-wrap">
       <style>{PRICING_CSS}</style>
+
+      {message && (
+        <div role="alert" className="pricing-message">
+          <span>{message.text}{message.portal && <> <a href="/pro">Upravljaj pretplatom</a></>}</span>
+          <button type="button" aria-label="Zatvori poruku" onClick={() => setMessage(null)}>×</button>
+        </div>
+      )}
 
       {/* ═════════════ NAV ═════════════ */}
       <nav className="pricing-nav">
@@ -774,7 +838,7 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Mogu li otkazati pretplatu kad god?</summary>
             <div className="pricing-faq-answer">
-              Da, pretplatu možeš otkazati u bilo koje vrijeme kroz svoj profil. Nakon otkazivanja zadržavaš pristup do kraja platnog razdoblja, a zatim se vraćaš na Free tier. Bez kazni, bez skrivenih troškova.
+              Da, pretplatu možeš otkazati u bilo koje vrijeme na stranici <a href="/pro">Planovi</a>, pod „Upravljaj pretplatom”. Nakon otkazivanja zadržavaš pristup do kraja platnog razdoblja, a zatim se vraćaš na Free tier. Bez kazni, bez skrivenih troškova.
             </div>
           </details>
 
@@ -862,9 +926,6 @@ export default function PretplataPage() {
       <footer className="pricing-footer">
         <div className="pricing-footer-brand">Maturiraj.hr</div>
         <div>Edukacijska platforma za pripremu državne mature.</div>
-        <div style={{marginTop:12,fontFamily:'var(--mono)',fontSize:10,letterSpacing:'0.8px'}}>
-          🚧 Pretplata u izradi — Stripe Checkout uskoro.
-        </div>
       </footer>
 
     </div>
