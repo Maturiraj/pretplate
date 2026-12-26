@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBillingDb } from './bazaPretplata'
 
-const mocks = vi.hoisted(() => ({ db: null, track: vi.fn(() => Promise.resolve()) }))
+const mocks = vi.hoisted(() => ({ db: null, stripe: { subscriptions: { retrieve: vi.fn() }, checkout: { sessions: { retrieve: vi.fn() } } }, track: vi.fn(() => Promise.resolve()) }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: vi.fn() }) }))
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } }),
 }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => mocks.db }))
-vi.mock('@/lib/stripe', () => ({ getStripe: () => ({}) }))
+vi.mock('@/lib/stripe', () => ({ getStripe: () => mocks.stripe }))
 vi.mock('@/lib/analytics/paywallEvents', () => ({ PAYWALL_EVENTS: {}, trackPaywallEventServer: mocks.track }))
 
 import { requirePro, requireStandardOrPro } from '@/lib/billing/requirePro'
@@ -71,7 +71,7 @@ describe('kad padne samo provjera obiteljskog plana', () => {
     expect(await requireStandardOrPro(new Request('http://localhost'))).toBeNull()
     await expectRetry(await requirePro(new Request('http://localhost')))
     expect(await getUserTier('u1')).toBe('starter')
-    expect((await getUserEntitlements('u1')).plan).toBe('starter')
+    await expect(getUserEntitlements('u1')).rejects.toMatchObject({ code: 'TIER_UNAVAILABLE' })
   })
 
   it('vlastiti Pro ne ovisi o njoj', async () => {
@@ -80,9 +80,46 @@ describe('kad padne samo provjera obiteljskog plana', () => {
   })
 })
 
-it('osvježavanje pretplate ne proglašava korisnika besplatnim zbog greške baze', async () => {
-  vi.stubEnv('BILLING_CHECKOUT_ENABLED', 'true')
-  vi.stubEnv('BILLING_V2_ENABLED', 'true')
-  mocks.db = createBillingDb({ subscriptions: paid('pro'), ...broken })
-  await expectRetry(await refresh(new Request('http://localhost', { method: 'POST', body: '{}' })))
+describe('osvježavanje pretplate', () => {
+  const call = (body = {}) => refresh(new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) }))
+  beforeEach(() => {
+    vi.stubEnv('BILLING_CHECKOUT_ENABLED', 'true')
+    vi.stubEnv('BILLING_V2_ENABLED', 'true')
+    vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID', 'price_pro')
+  })
+
+  it('ne proglašava korisnika besplatnim zbog greške baze', async () => {
+    mocks.db = createBillingDb({ subscriptions: paid('pro'), ...broken })
+    await expectRetry(await call())
+  })
+
+  it('bez vlastite pretplate i uz grešku obiteljskog plana traži ponovni pokušaj', async () => {
+    familyDown([])
+    await expectRetry(await call())
+  })
+
+  it('potvrđena kupnja ostaje potvrđena i kad naknadno čitanje prava padne', async () => {
+    mocks.db = createBillingDb({ profiles: [{ id: 'u1', plan_type: null, pro_expires_at: null }] })
+    const from = mocks.db.from.getMockImplementation()
+    // Pada samo čitanje prava, koje jedino traži stupac customer_id.
+    mocks.db.from.mockImplementation(table => {
+      const query = from(table)
+      const { select } = query
+      query.select = columns => {
+        if (!columns?.includes('stripe_customer_id')) return select(columns)
+        const failed = { eq: () => failed, in: async () => ({ data: null, error: { message: 'nedostupno' } }) }
+        return failed
+      }
+      return query
+    })
+    mocks.stripe.checkout.sessions.retrieve.mockResolvedValue({ metadata: { user_id: 'u1' }, subscription: 'sub_a' })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue({
+      id: 'sub_a', status: 'active', customer: 'cus_1', metadata: { user_id: 'u1' },
+      items: { data: [{ price: { id: 'price_pro' }, current_period_end: 4_000_000_000 }] },
+    })
+    const response = await call({ session_id: 'cs_1' })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ tier: 'pro', status: 'active', entitlements: null })
+    expect(mocks.db.tables.profiles[0].plan_type).toBe('pro')
+  })
 })

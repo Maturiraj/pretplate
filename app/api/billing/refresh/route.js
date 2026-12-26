@@ -127,7 +127,11 @@ export async function POST(req) {
     }
 
     // Return fresh entitlements — frontend reads this to update UI without page reload
-    const entitlements = await getUserEntitlements(user.id)
+    // Pretplata je već potvrđena i upisana; greška ovog čitanja to ne poništava.
+    const entitlements = await getUserEntitlements(user.id).catch(error => {
+      if (error instanceof TierUnavailableError) return null
+      throw error
+    })
     return NextResponse.json({
       tier:         result.plan,
       status:       result.status,
@@ -136,7 +140,6 @@ export async function POST(req) {
     })
 
   } catch (err) {
-    if (err instanceof TierUnavailableError) return tierUnavailableResponse()
     console.error('[billing/refresh] error:', err.message)
     return NextResponse.json({ error: 'Sinkronizacija nije uspjela.' }, { status: 500 })
   }
