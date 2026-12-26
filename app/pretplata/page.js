@@ -772,7 +772,7 @@ export default function PretplataPage() {
             <li className="f-ai"><strong>AI Profesor (chat)</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
-            <li className="f-ai">150 poruka mjesečno za AI Profesora, uz AI ocjenu eseja i sažetaka. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
+            <li className="f-ai">150 poruka mjesečno, uključujući AI ocjenu eseja i sažetaka. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
             <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
