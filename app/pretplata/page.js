@@ -744,7 +744,7 @@ export default function PretplataPage() {
           </button>
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Standard</strong></li>
-            <li className="f-ai"><strong>AI Profesor (chat) — 30 poruka/dan</strong></li>
+            <li className="f-ai"><strong>AI Profesor (chat) — 150 poruka mjesečno</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
             <li className="f-ai"><strong>20 AI feedbackova / dan</strong></li>
@@ -814,7 +814,7 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Tjedni izvještaji</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🤖 AI Features (samo Pro)</td></tr>
-              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">30 / dan</td></tr>
+              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">150 / mj</td></tr>
               <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
               <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
               <tr><td className="cell-feature">Personalizirani plan učenja</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
@@ -852,7 +852,7 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Koliko poruka mogu poslati AI Profesoru u Pro?</summary>
             <div className="pricing-faq-answer">
-              Pro tier ima <strong>30 poruka dnevno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
+              Pro tier ima <strong>150 poruka mjesečno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
             </div>
           </details>
 

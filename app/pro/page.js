@@ -33,6 +33,7 @@ const PLANS = [
       { text: '24 besplatne skripte',                 included: true },
       { text: 'AI Profesor razgovorni chat',          included: false },
       { text: 'Adaptivni plan učenja (AI)',          included: false },
+      { text: 'Priprema za prijemne ispite',         included: false },
     ],
   },
   {
@@ -55,6 +56,7 @@ const PLANS = [
       { text: 'Adaptivni plan učenja (AI)',             included: true },
       { text: 'Kalkulator — preporuke + analitika',    included: true },
       { text: 'Simulacije ispita',                      included: true },
+      { text: 'Priprema za prijemne ispite',            included: true },
       { text: 'Personalizirane preporuke',              included: true },
       { text: 'Prioritetna podrška',                   included: true },
     ],
@@ -365,7 +367,7 @@ function ProContent() {
         )}
 
         {/* Plan cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 40 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16, marginBottom: 40 }}>
           {PLANS.map(plan => (
             <div key={plan.id} className={`price-card${plan.highlighted ? ' hi' : ' std'}`}
               style={{
