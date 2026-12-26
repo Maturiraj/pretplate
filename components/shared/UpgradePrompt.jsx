@@ -10,12 +10,13 @@
  *   <UpgradePrompt feature="Kalkulator" target="starter" from="kalkulator" compact />
  */
 import { useRouter } from 'next/navigation'
+import { PLANS } from '@/lib/billing/plans'
 
 const PLAN_CONFIG = {
   starter: {
     emoji:  '⭐',
-    name:   'Standard',
-    price:  '9,99€/mj',
+    name:   PLANS.starter.name,
+    price:  PLANS.starter.priceLabel,
     color:  'rgba(255,107,43,1)',
     colorA: 'rgba(255,107,43,.18)',
     colorB: 'rgba(255,107,43,.08)',
@@ -25,8 +26,8 @@ const PLAN_CONFIG = {
   },
   pro: {
     emoji:  '✨',
-    name:   'Pro',
-    price:  '19,99€/mj',
+    name:   PLANS.pro.name,
+    price:  PLANS.pro.priceLabel,
     color:  'rgba(75,123,255,1)',
     colorA: 'rgba(75,123,255,.18)',
     colorB: 'rgba(75,123,255,.08)',

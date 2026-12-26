@@ -9,13 +9,13 @@ import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
+import { getPrice } from '@/lib/billing/plans'
 
 const PLANS = [
   {
     id:          'starter',
     name:        'Standard',
     emoji:       '⭐',
-    price:       { monthly: '9,99', yearly: '6,99' },
     checkoutPlan: {
       monthly: 'starter',
       yearly:  null,
@@ -39,7 +39,6 @@ const PLANS = [
     id:          'pro',
     name:        'Pro',
     emoji:       '✨',
-    price:       { monthly: '19,99', yearly: '9,99' },
     checkoutPlan: {
       monthly: 'pro',
       yearly:  'pro_god',
@@ -61,6 +60,11 @@ const PLANS = [
     ],
   },
 ]
+
+const YEARLY_PRO = getPrice('pro', 'yearly')
+
+// Plan bez godišnje naplate i pod "Godišnje" prikazuje mjesečnu cijenu.
+const displayPrice = (plan, billing) => getPrice(plan.id, billing) ?? getPrice(plan.id)
 
 // FROM_MAP / DEFAULT_FROM sada dolaze iz @/lib/billing/fromMap (dijeljeno s checkoutom
 // i /uspjeh) da se "from" odredište ne gubi kroz Stripe tok.
@@ -309,7 +313,7 @@ function ProContent() {
           <div className="bill-toggle">
             {[
               { key: 'monthly', label: 'Mjesečno' },
-              { key: 'yearly',  label: 'Godišnje', badge: '−50%' },
+              { key: 'yearly',  label: 'Godišnje', badge: `−${YEARLY_PRO.savingsPercent}%` },
             ].map(b => (
               <button key={b.key} onClick={() => {
                 setBilling(b.key)
@@ -389,13 +393,13 @@ function ProContent() {
               <div style={{ marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span style={{ fontFamily: 'var(--fh)', fontSize: 42, fontWeight: 900, color: plan.color, lineHeight: 1 }}>
-                    {plan.price[billing]}€
+                    {displayPrice(plan, billing).perMonth}€
                   </span>
                   <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>/mj</span>
                 </div>
                 {billing === 'yearly' && plan.id === 'pro' && (
                   <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 700, marginTop: 4 }}>
-                    Godišnja pretplata (pro_god) · uštedi ~50%
+                    Naplaćuje se {YEARLY_PRO.totalLabel} · uštedi {YEARLY_PRO.savingsPercent}%
                   </div>
                 )}
                 {billing === 'yearly' && plan.id === 'starter' && (
