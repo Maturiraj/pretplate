@@ -706,7 +706,7 @@ export default function PretplataPage() {
             <li className="f-yes">Službeni odgovori ispita</li>
             <li className="f-yes">Niz dana učenja (streak)</li>
             <li className="f-no">Objašnjenja i dodatni zadaci</li>
-            <li className="f-no">Statistika napretka</li>
+            <li className="f-no">Statistika po temama i napretka</li>
             <li className="f-no">Sve modelne eseje + sažetke</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
@@ -732,6 +732,7 @@ export default function PretplataPage() {
             <li className="f-yes">Export u clipboard / .txt</li>
             <li className="f-yes">Prijemni: izračun za sve studije, usporedba i popis gradiva</li>
             <li className="f-yes">Plan učenja (full)</li>
+            <li className="f-yes">Statistika po temama</li>
             <li className="f-no">Statistika napretka i heatmap</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
@@ -808,7 +809,7 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Službeni odgovori</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Objašnjenja (svi predmeti)</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Dodatni zadaci bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Statistika rezultata</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Statistika po temama</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">📊 Plan učenja</td></tr>
               <tr><td className="cell-feature">Statični raspored</td><td className="cell-tier partial">Pregled (blur)</td><td className="cell-tier check">Puni</td><td className="cell-tier check">Puni</td></tr>

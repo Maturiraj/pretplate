@@ -32,7 +32,8 @@ const PLANS = [
       { text: 'Kalkulator — puni pregled studija',   included: true },
       { text: 'Prijemni — izračun za sve studije, usporedba i gradivo', included: true },
       { text: '24 besplatne skripte',                 included: true },
-      { text: 'Statistika napretka i rezultata',      included: false },
+      { text: 'Statistika po temama',                 included: true },
+      { text: 'Statistika napretka i heatmap',        included: false },
       { text: 'AI Profesor razgovorni chat',          included: false },
       { text: 'Adaptivni plan učenja (AI)',          included: false },
       { text: 'Priprema za prijemne ispite',         included: false },
@@ -54,7 +55,7 @@ const PLANS = [
     description: 'Kompletna priprema — AI profesor, adaptivni plan, napredna analitika.',
     features: [
       { text: 'Sve iz Standarda',                       included: true },
-      { text: 'Statistika napretka i rezultata',        included: true },
+      { text: 'Statistika napretka i heatmap',          included: true },
       { text: 'AI Profesor 24/7',                       included: true },
       { text: 'Adaptivni plan učenja (AI)',             included: true },
       { text: 'Kalkulator — preporuke',                included: true },
@@ -313,7 +314,7 @@ function ProContent() {
           </div>
 
           <div style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.7, maxWidth: 500, margin: '0 auto 28px' }}>
-            Skripte, izvorni ispiti i službeni odgovori su besplatni. Objašnjenja, dodatni zadaci i plan učenja dolaze uz Standard, a statistika i AI uz Pro.
+            Skripte, izvorni ispiti i službeni odgovori su besplatni. Objašnjenja, dodatni zadaci, plan učenja i statistika po temama dolaze uz Standard, a statistika napretka i AI uz Pro.
           </div>
 
           {!CHECKOUT_UI_LIVE && (
