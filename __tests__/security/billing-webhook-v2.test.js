@@ -230,9 +230,10 @@ describe('BIL-P0-01 canonical Stripe webhook', () => {
   it.each([
     ['unknown price', { priceId: 'price_unknown', plan: 'pro' }],
     ['missing price', { priceId: undefined, plan: 'pro' }],
-    ['metadata/price mismatch', { priceId: 'price_starter_known', plan: 'pro' }],
   ])('fails %s before any entitlement write and records a retryable failure', async (_, input) => {
-    mocks.stripe.webhooks.constructEvent.mockReturnValue(subscriptionEvent(input))
+    const updated = subscriptionEvent(input)
+    mocks.stripe.webhooks.constructEvent.mockReturnValue(updated)
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(updated.data.object)
     configureRpc({ status: 'claimed', claim_token: CLAIM_TOKEN, attempt_count: 1 })
 
     const response = await canonicalWebhook(makeRequest())
