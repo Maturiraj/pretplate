@@ -60,6 +60,25 @@ describe('POST /api/stripe/portal', () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['dopuštenu putanju poštuje', '{"returnTo":"/roditelji/postavke"}', '/roditelji/postavke'],
+    ['bez tijela', undefined, '/pro'],
+    ['neispravan JSON', '{', '/pro'],
+    ['JSON null', 'null', '/pro'],
+    ['vanjsku adresu odbija', '{"returnTo":"https://primjer.hr"}', '/pro'],
+    ['adresu bez protokola odbija', '{"returnTo":"//primjer.hr"}', '/pro'],
+    ['nastavak domene odbija', '{"returnTo":".primjer.hr"}', '/pro'],
+    ['nedopuštenu internu putanju odbija', '{"returnTo":"/roditelji/postavke/../x"}', '/pro'],
+    ['polje odbija', '{"returnTo":["/roditelji/postavke"]}', '/pro'],
+  ])('povratak: %s', async (_, body, path) => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://maturiraj.hr')
+    mocks.result = { data: [{ stripe_customer_id: 'cus_1', status: 'active' }], error: null }
+    const response = await route.POST(new Request('http://localhost/api/stripe/portal', { method: 'POST', body }))
+    vi.unstubAllEnvs()
+    expect(response.status).toBe(200)
+    expect(mocks.create).toHaveBeenCalledWith({ customer: 'cus_1', return_url: `https://maturiraj.hr${path}` })
+  })
+
   it('nema GET', () => expect(route.GET).toBeUndefined())
 })
 
