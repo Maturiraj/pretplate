@@ -45,6 +45,15 @@ it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ne obećava trend, per
   expect(container.textContent).not.toMatch(/trend|percentil|Kalkulator[^✓]{0,20}analitika/i)
 })
 
+it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ograničenje AI-ja navodi jednom, bez prosjeka i iznosa', async file => {
+  const Page = await loadPage(file)
+  const { container } = render(<Page />)
+  const text = container.textContent
+  expect(text.match(/150/g)).toHaveLength(1)
+  expect(text).toContain('Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.')
+  expect(text).not.toMatch(/5–10|nego dovoljn|Simulacije ispita/)
+})
+
 describe('/pretplata prikazuje istu podjelu', () => {
   it.each([
     ['Službeni odgovori nakon predaje', '✓✓✓'],
@@ -52,6 +61,8 @@ describe('/pretplata prikazuje istu podjelu', () => {
     ['Statistika po temama', '✗✓✓'],
     ['Niz dana učenja (streak)', '✓✓✓'],
     ['Heatmap', '✗✗✓'],
+    ['Kalkulator bodova i prag za jedan studij', '✓✓✓'],
+    ['Bodovni pragovi svih studija', '✗✓✓'],
     ['Analiza napretka po predmetima', '✗✗✓'],
   ])('%s: %s', async (feature, expected) => {
     const Page = await loadPage('app/pretplata/page.js')

@@ -695,7 +695,7 @@ export default function PretplataPage() {
             <li className="f-yes"><strong>Cijela teorija</strong> — sve skripte i kvizovi</li>
             <li className="f-yes">NCVVO greške + cheat-sheet</li>
             <li className="f-yes">Pojmovnici i mnemotehnike</li>
-            <li className="f-yes">Kalkulator bodova</li>
+            <li className="f-yes">Kalkulator bodova s pragom za jedan studij</li>
             <li className="f-yes">Prijemni: popis studija i izračun za jedan studij</li>
             <li className="f-yes">Speed Drill (200 pravopisnih pitanja)</li>
             <li className="f-yes">Proofreading game (interpunkcija)</li>
@@ -730,6 +730,7 @@ export default function PretplataPage() {
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
+            <li className="f-yes">Kalkulator: bodovni pragovi svih studija</li>
             <li className="f-yes">Prijemni: izračun za sve studije, usporedba i popis gradiva</li>
             <li className="f-yes">Plan učenja (full)</li>
             <li className="f-yes">Statistika po temama</li>
@@ -751,10 +752,10 @@ export default function PretplataPage() {
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Standard</strong></li>
             <li className="f-star"><strong>Statistika napretka i heatmap</strong></li>
-            <li className="f-ai"><strong>AI Profesor (chat) — 150 poruka mjesečno</strong></li>
+            <li className="f-ai"><strong>AI Profesor (chat)</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
-            <li className="f-ai"><strong>20 AI feedbackova / dan</strong></li>
+            <li className="f-ai">150 poruka mjesečno za AI Profesora i do 20 AI feedbackova dnevno. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
             <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
@@ -790,7 +791,8 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Dijagnostika</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🛠 Alati</td></tr>
-              <tr><td className="cell-feature">Kalkulator bodova</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Kalkulator bodova i prag za jedan studij</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Bodovni pragovi svih studija</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Plagijat detektor (H28)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Objektivnost detektor (H28)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Speed Drill (H25)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
@@ -822,9 +824,9 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Tjedni izvještaji</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🤖 AI Features (samo Pro)</td></tr>
-              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">150 / mj</td></tr>
-              <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
-              <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
+              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Personalizirani plan učenja</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Priority AI queue</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
@@ -860,13 +862,6 @@ export default function PretplataPage() {
             <summary className="pricing-faq-question">Što ako želim probati Pro samo na kratko?</summary>
             <div className="pricing-faq-answer">
               Pretplata je <strong>mjesečna</strong> — možeš se pretplatiti za 1 mjesec, isprobati AI Profesor i AI Feedback, pa otkazati ako ne želiš nastaviti. Bez ugovora i bez minimalnog razdoblja.
-            </div>
-          </details>
-
-          <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Koliko poruka mogu poslati AI Profesoru u Pro?</summary>
-            <div className="pricing-faq-answer">
-              Pro tier ima <strong>150 poruka mjesečno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
             </div>
           </details>
 
