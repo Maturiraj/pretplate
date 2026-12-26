@@ -3,13 +3,13 @@
 
 import { useState } from 'react'
 import { useClientState } from '@/lib/hooks/useClientState'
+import { isValidFromKey } from '@/lib/billing/fromMap'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/hooks/useAuth'
 import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
-import { isValidFromKey } from '@/lib/billing/fromMap'
 
 const PRICING_CSS = `
   .pricing-nav {
