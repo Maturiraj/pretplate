@@ -15,7 +15,7 @@ const PLAN_CONTENT = {
     border: 'rgba(255,107,43,.2)',
     icon: '⭐',
     items: [
-      'Discere arhiva — 3 predmeta po izboru',
+      'Discere arhiva — svi predmeti',
       'Objašnjenja uz zadatke',
       'Prijemni — izračun za sve studije, usporedba i gradivo',
       'Praćenje napretka',
