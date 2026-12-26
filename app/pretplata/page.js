@@ -8,6 +8,10 @@ import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
+import { getPrice } from '@/lib/billing/plans'
+
+const STANDARD_PRICE = `${getPrice('starter').perMonth}€`
+const PRO_PRICE = `${getPrice('pro').perMonth}€`
 
 const PRICING_CSS = `
   .pricing-nav {
@@ -646,7 +650,7 @@ export default function PretplataPage() {
           <div className="pricing-tier-name">⭐ Standard</div>
           {tier === 'standard' && <div className="pricing-tier-current-badge">✓ Tvoj plan</div>}
           <div className="pricing-tier-tagline">Vježbanje · simulatori · statistika</div>
-          <div className="pricing-tier-price">9,99€<span>/mj</span></div>
+          <div className="pricing-tier-price">{STANDARD_PRICE}<span>/mj</span></div>
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('standard')} disabled={tier === 'standard'} style={tier === 'standard' ? {opacity:.65,cursor:'default'} : {}}>
             {tier === 'standard' ? '✓ Tvoj plan — Standard' : 'Pretplati se na Standard'}
           </button>
@@ -670,7 +674,7 @@ export default function PretplataPage() {
           <div className="pricing-tier-recommended-badge">{tier === 'pro' ? '✓ Tvoj plan' : 'Najpopularniji'}</div>
           <div className="pricing-tier-name">💎 Pro</div>
           <div className="pricing-tier-tagline">AI personalizacija — kao osobni tutor</div>
-          <div className="pricing-tier-price">19,99€<span>/mj</span></div>
+          <div className="pricing-tier-price">{PRO_PRICE}<span>/mj</span></div>
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('pro')} disabled={tier === 'pro'} style={tier === 'pro' ? {opacity:.65,cursor:'default'} : {}}>
             {tier === 'pro' ? '✓ Tvoj plan — Pro' : 'Pretplati se na Pro'}
           </button>
@@ -701,8 +705,8 @@ export default function PretplataPage() {
               <tr>
                 <th>Feature</th>
                 <th className="tier-col tier-col-free">🆓 Free</th>
-                <th className="tier-col tier-col-standard">⭐ Standard<br /><span style={{fontSize:'11px',color:'var(--t3)',fontWeight:400}}>9,99€/mj</span></th>
-                <th className="tier-col tier-col-pro">💎 Pro<br /><span style={{fontSize:'11px',color:'var(--t3)',fontWeight:400}}>19,99€/mj</span></th>
+                <th className="tier-col tier-col-standard">⭐ Standard<br /><span style={{fontSize:'11px',color:'var(--t3)',fontWeight:400}}>{STANDARD_PRICE}/mj</span></th>
+                <th className="tier-col tier-col-pro">💎 Pro<br /><span style={{fontSize:'11px',color:'var(--t3)',fontWeight:400}}>{PRO_PRICE}/mj</span></th>
               </tr>
             </thead>
             <tbody>
