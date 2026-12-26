@@ -107,7 +107,7 @@ export default function Uspjeh() {
           return
         }
 
-        setVerification({ state: 'verified', plan: data.tier })
+        setVerification({ state: 'verified', plan: data.tier, renewsAt: data.periodEnd, endsAt: data.endsAt })
       } catch (error) {
         if (error.name !== 'AbortError') {
           setVerification({ state: 'error', plan: null })
@@ -174,6 +174,13 @@ export default function Uspjeh() {
                 <span aria-hidden="true">✓</span>{item}
               </div>
             ))}
+            {(verification.endsAt || verification.renewsAt) && (
+              <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
+                {verification.endsAt
+                  ? `Pretplata je otkazana i vrijedi do ${new Date(verification.endsAt).toLocaleDateString('hr-HR')}. Neće se obnoviti.`
+                  : `Pretplata se obnavlja ${new Date(verification.renewsAt).toLocaleDateString('hr-HR')}. Do tada je možeš otkazati na stranici Planovi.`}
+              </div>
+            )}
           </div>
         )}
 

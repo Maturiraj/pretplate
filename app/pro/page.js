@@ -9,7 +9,7 @@ import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
-import { getPrice } from '@/lib/billing/plans'
+import { getPrice, YEARLY_BADGE, yearlyTerms } from '@/lib/billing/plans'
 
 const PLANS = [
   {
@@ -18,7 +18,7 @@ const PLANS = [
     emoji:       '⭐',
     checkoutPlan: {
       monthly: 'starter',
-      yearly:  null,
+      yearly:  'starter_god',
     },
     color:       'var(--orange)',
     colorRgb:    '255,107,43',
@@ -65,11 +65,6 @@ const PLANS = [
   },
 ]
 
-const YEARLY_PRO = getPrice('pro', 'yearly')
-
-// Plan bez godišnje naplate i pod "Godišnje" prikazuje mjesečnu cijenu.
-const displayPrice = (plan, billing) => getPrice(plan.id, billing) ?? getPrice(plan.id)
-
 // FROM_MAP / DEFAULT_FROM sada dolaze iz @/lib/billing/fromMap (dijeljeno s checkoutom
 // i /uspjeh) da se "from" odredište ne gubi kroz Stripe tok.
 
@@ -101,6 +96,15 @@ function ProContent() {
     router.push(fromInfo.path)
   }
 
+  // Nakon prijave vraća na isti plan naplate i isto odredište.
+  const goToLogin = () => {
+    const back = new URLSearchParams()
+    if (fromKey) back.set('from', fromKey)
+    if (billing === 'yearly') back.set('billing', 'yearly')
+    const query = back.toString()
+    router.push(`/prijava?redirect=${encodeURIComponent(`/pro${query ? `?${query}` : ''}`)}`)
+  }
+
   const handleCheckout = async (plan) => {
     setError(null)
     setNotice(null)
@@ -111,14 +115,7 @@ function ProContent() {
     }
 
     if (!user) {
-      // Pamti i "from" kroz login flow
-      router.push(`/prijava?redirect=/pro${fromKey ? `?from=${fromKey}` : ''}`)
-      return
-    }
-
-    const checkoutPlan = plan.checkoutPlan[billing]
-    if (!checkoutPlan) {
-      setNotice(`Godišnji ${plan.name} plan trenutačno nije dostupan. Odaberi mjesečnu naplatu.`)
+      goToLogin()
       return
     }
 
@@ -128,14 +125,14 @@ function ProContent() {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({
-          plan: checkoutPlan,
+          plan: plan.checkoutPlan[billing],
           from: fromKey || 'pro',
         }),
       })
       const data = await res.json().catch(() => ({}))
 
       if (res.status === 401 || data.error === 'Nisi prijavljen') {
-        router.push(`/prijava?redirect=/pro${fromKey ? `?from=${fromKey}` : ''}`)
+        goToLogin()
         return
       }
 
@@ -185,16 +182,13 @@ function ProContent() {
     if (loading === plan.id)           return 'Učitavam...'
     if (ownPlan === plan.id)           return 'Upravljaj planom →'
     if (!CHECKOUT_UI_LIVE)             return 'Naplata uskoro'
-    if (!plan.checkoutPlan[billing] && plan.id === 'starter') return 'Standard samo mjesečno'
-    if (!plan.checkoutPlan[billing])   return `Godišnji ${plan.name} uskoro`
     if (fromKey === 'kalkulator' && plan.id === 'pro') return '🔑 Otključaj kalkulator →'
     return `Uzmi ${plan.name} →`
   }
 
   const isPlanActionAvailable = (plan) => {
     if (ownPlan === plan.id) return true
-    if (!CHECKOUT_UI_LIVE) return false
-    return Boolean(plan.checkoutPlan[billing])
+    return CHECKOUT_UI_LIVE
   }
 
   return (
@@ -328,7 +322,7 @@ function ProContent() {
           <div className="bill-toggle">
             {[
               { key: 'monthly', label: 'Mjesečno' },
-              { key: 'yearly',  label: 'Godišnje', badge: YEARLY_PRO.savingsPercent > 0 && `−${YEARLY_PRO.savingsPercent}%` },
+              { key: 'yearly',  label: 'Godišnje', badge: YEARLY_BADGE },
             ].map(b => (
               <button key={b.key} onClick={() => {
                 setBilling(b.key)
@@ -408,20 +402,13 @@ function ProContent() {
               <div style={{ marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <span style={{ fontFamily: 'var(--fh)', fontSize: 42, fontWeight: 900, color: plan.color, lineHeight: 1 }}>
-                    {displayPrice(plan, billing).perMonth}€
+                    {getPrice(plan.id, billing).perMonth}€
                   </span>
                   <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>/mj</span>
                 </div>
-                {billing === 'yearly' && plan.id === 'pro' && (
-                  <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 700, marginTop: 4 }}>
-                    Naplaćuje se {YEARLY_PRO.totalLabel}{YEARLY_PRO.savingsPercent > 0 && ` · uštedi ${YEARLY_PRO.savingsPercent}%`}
-                  </div>
-                )}
-                {billing === 'yearly' && plan.id === 'starter' && (
-                  <div style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 700, marginTop: 4 }}>
-                    Standard godišnje nije u checkoutu — odaberi mjesečno
-                  </div>
-                )}
+                <div style={{ fontSize: 12, color: billing === 'yearly' ? 'var(--green)' : 'var(--muted)', fontWeight: 700, lineHeight: 1.5, marginTop: 4 }}>
+                  {billing === 'yearly' ? `Naplaćuje se ${yearlyTerms(plan.id)}` : 'Naplaćuje se svaki mjesec'}
+                </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 28 }}>
