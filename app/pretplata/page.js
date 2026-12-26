@@ -10,7 +10,7 @@ import {
   CHECKOUT_UI_LIVE,
   CHECKOUT_UNAVAILABLE_COPY,
 } from '@/lib/billing/checkoutPlans'
-import { getPrice } from '@/lib/billing/plans'
+import { getPrice, yearlyTerms } from '@/lib/billing/plans'
 
 const STANDARD_PRICE = `${getPrice('starter').perMonth}€`
 const PRO_PRICE = `${getPrice('pro').perMonth}€`
@@ -300,6 +300,8 @@ const PRICING_CSS = `
     transform: translateY(-2px);
     box-shadow: 0 8px 24px rgba(75, 123, 255, .50);
   }
+  .pricing-tier-yearly { margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: var(--t2); }
+  .pricing-tier-yearly a { color: var(--gold); font-weight: 700; }
   .pricing-tier-features {
     list-style: none;
     margin: 0;
@@ -579,6 +581,19 @@ function readFrom() {
   return isValidFromKey(from) ? from : undefined
 }
 
+function YearlyOption({ tier }) {
+  const [href] = useClientState(() => {
+    const from = readFrom()
+    return `/pro?billing=yearly${from ? `&from=${from}` : ''}`
+  }, '/pro?billing=yearly')
+  return (
+    <p className="pricing-tier-yearly">
+      ili {getPrice(tier, 'yearly').perMonth}€/mj uz godišnju naplatu: {yearlyTerms(tier)}.{' '}
+      <a href={href}>Odaberi godišnje</a>
+    </p>
+  )
+}
+
 export default function PretplataPage() {
   const [message, setMessage] = useState(null) // { text, portal? }
   const [loading, setLoading] = useState(false)
@@ -719,6 +734,7 @@ export default function PretplataPage() {
           {tier === 'standard' && <div className="pricing-tier-current-badge">✓ Tvoj plan</div>}
           <div className="pricing-tier-tagline">Objašnjenja · dodatni zadaci · plan</div>
           <div className="pricing-tier-price">{STANDARD_PRICE}<span>/mj</span></div>
+          <YearlyOption tier="starter" />
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('standard')} disabled={tier === 'standard'} style={tier === 'standard' ? {opacity:.65,cursor:'default'} : {}}>
             {tier === 'standard' ? '✓ Tvoj plan — Standard' : 'Pretplati se na Standard'}
           </button>
@@ -746,6 +762,7 @@ export default function PretplataPage() {
           <div className="pricing-tier-name">💎 Pro</div>
           <div className="pricing-tier-tagline">AI personalizacija — kao osobni tutor</div>
           <div className="pricing-tier-price">{PRO_PRICE}<span>/mj</span></div>
+          <YearlyOption tier="pro" />
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('pro')} disabled={tier === 'pro'} style={tier === 'pro' ? {opacity:.65,cursor:'default'} : {}}>
             {tier === 'pro' ? '✓ Tvoj plan — Pro' : 'Pretplati se na Pro'}
           </button>
@@ -755,7 +772,7 @@ export default function PretplataPage() {
             <li className="f-ai"><strong>AI Profesor (chat)</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
-            <li className="f-ai">150 poruka mjesečno za AI Profesora i do 20 AI feedbackova dnevno. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
+            <li className="f-ai">150 poruka mjesečno za AI Profesora, uz AI ocjenu eseja i sažetaka. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
             <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
@@ -861,14 +878,14 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Što ako želim probati Pro samo na kratko?</summary>
             <div className="pricing-faq-answer">
-              Pretplata je <strong>mjesečna</strong> — možeš se pretplatiti za 1 mjesec, isprobati AI Profesor i AI Feedback, pa otkazati ako ne želiš nastaviti. Bez ugovora i bez minimalnog razdoblja.
+              Odaberi <strong>mjesečnu</strong> naplatu — možeš se pretplatiti za 1 mjesec, isprobati AI Profesor i AI Feedback, pa otkazati ako ne želiš nastaviti. Bez ugovora i bez minimalnog razdoblja.
             </div>
           </details>
 
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Mogu li promijeniti tier nakon pretplate?</summary>
             <div className="pricing-faq-answer">
-              Da, u bilo koje vrijeme. Ako prelaziš sa Standard na Pro, razlika u cijeni se obračunava proporcionalno. Ako se vraćaš na niži tier, promjena vrijedi od sljedećeg mjeseca.
+              Da, u bilo koje vrijeme. Ako prelaziš sa Standard na Pro, razlika u cijeni se obračunava proporcionalno. Ako se vraćaš na niži tier, promjena vrijedi od sljedećeg razdoblja naplate.
             </div>
           </details>
 

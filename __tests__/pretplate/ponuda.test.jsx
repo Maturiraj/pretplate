@@ -53,7 +53,7 @@ it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ograničenje AI-ja nav
   const text = container.textContent
   expect(text.match(/150/g)).toHaveLength(1)
   expect(text).toContain('Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.')
-  expect(text).not.toMatch(/5–10|nego dovoljn|Simulacije ispita/)
+  expect(text).not.toMatch(/5–10|nego dovoljn|Simulacije ispita|20 AI|dnevno/)
 })
 
 it('iz kalkulatora oba plana nude otključavanje, jer pragove otvara i Standard', async () => {

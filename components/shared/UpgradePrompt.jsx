@@ -10,7 +10,7 @@
  *   <UpgradePrompt feature="Kalkulator" target="starter" from="kalkulator" compact />
  */
 import { useRouter } from 'next/navigation'
-import { PLANS } from '@/lib/billing/plans'
+import { PLANS, yearlyTerms } from '@/lib/billing/plans'
 
 const PLAN_CONFIG = {
   starter: {
@@ -140,6 +140,9 @@ export default function UpgradePrompt({
       >
         {ctaText ?? `Uzmi ${plan.name} — ${plan.price} →`}
       </button>
+      <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 10 }}>
+        ili godišnje: {yearlyTerms(PLAN_CONFIG[target] ? target : 'starter')}
+      </div>
     </div>
   )
 }
