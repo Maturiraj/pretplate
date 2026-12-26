@@ -117,10 +117,14 @@ export async function POST(req) {
 
     // Return fresh entitlements — frontend reads this to update UI without page reload
     const entitlements = await getUserEntitlements(user.id)
+    const endsAt = stripeSub.cancel_at
+      ? new Date(stripeSub.cancel_at * 1000).toISOString()
+      : stripeSub.cancel_at_period_end ? result.periodEnd : null
     return NextResponse.json({
       tier:         result.plan,
       status:       result.status,
       periodEnd:    result.periodEnd,
+      endsAt, // postavljeno kad je pretplata otkazana i više se ne obnavlja
       entitlements,
     })
 
