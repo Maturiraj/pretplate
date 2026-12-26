@@ -365,7 +365,7 @@ function ProContent() {
         )}
 
         {/* Plan cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 40 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16, marginBottom: 40 }}>
           {PLANS.map(plan => (
             <div key={plan.id} className={`price-card${plan.highlighted ? ' hi' : ' std'}`}
               style={{
