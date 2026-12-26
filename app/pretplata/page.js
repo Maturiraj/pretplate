@@ -639,6 +639,7 @@ export default function PretplataPage() {
             <li className="f-star"><strong>1 esej + 1 sažetak Workspace</strong></li>
             <li className="f-yes">Discere ispiti s timerom (svih 70)</li>
             <li className="f-yes">Službeni odgovori ispita</li>
+            <li className="f-yes">Niz dana učenja (streak)</li>
             <li className="f-no">Objašnjenja i dodatni zadaci</li>
             <li className="f-no">Statistika napretka</li>
             <li className="f-no">Sve modelne eseje + sažetke</li>
@@ -664,7 +665,7 @@ export default function PretplataPage() {
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
-            <li className="f-yes">Plan učenja (full) + streak</li>
+            <li className="f-yes">Plan učenja (full)</li>
             <li className="f-no">Statistika napretka i heatmap</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
@@ -745,7 +746,7 @@ export default function PretplataPage() {
 
               <tr className="row-section"><td colSpan="4">📊 Plan učenja</td></tr>
               <tr><td className="cell-feature">Statični raspored</td><td className="cell-tier partial">Pregled (blur)</td><td className="cell-tier check">Puni</td><td className="cell-tier check">Puni</td></tr>
-              <tr><td className="cell-feature">Streak tracking</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Niz dana učenja (streak)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Heatmap</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Analiza napretka po predmetima</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 

@@ -22,6 +22,7 @@ describe('prava prate ponudu', () => {
     ['DISCERE_STATIC_EXPLANATIONS', ['starter', 'pro']],
     ['DISCERE_PRACTICE_FULL', ['starter', 'pro']],
     ['STUDY_PLAN_SAVE', ['starter', 'pro']],
+    ['STUDY_STREAK', TIERS],
     ['PROGRESS_BASIC', ['pro']],
     ['PROGRESS_ADVANCED', ['pro']],
     ['AI_PROFESOR', ['pro']],
@@ -38,6 +39,7 @@ describe('/pretplata prikazuje istu podjelu', () => {
     ['Službeni odgovori', '✓✓✓'],
     ['Objašnjenja (svi predmeti)', '✗✓✓'],
     ['Statistika rezultata', '✗✗✓'],
+    ['Niz dana učenja (streak)', '✓✓✓'],
     ['Heatmap', '✗✗✓'],
     ['Analiza napretka po predmetima', '✗✗✓'],
   ])('%s: %s', async (feature, expected) => {
