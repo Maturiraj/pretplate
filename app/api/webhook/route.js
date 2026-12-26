@@ -125,9 +125,19 @@ async function resolveUserId(subscription, supabase, stripe) {
   return null
 }
 
-/** Je li račun stvarno obrisan. Kad se to ne može potvrditi, odgovor je ne. */
-async function isUserDeleted(userId, supabase) {
+/**
+ * Je li vlasnik pretplate stvarno obrisan. Brisanjem računa nestaje i redak
+ * pretplate, pa postojeći redak znači da pripada nekom drugom. Kad se bilo što od
+ * toga ne može potvrditi, odgovor je ne: tuđa pretplata ne smije se otkazati.
+ */
+async function isOwnerDeleted(userId, subscriptionId, supabase) {
   try {
+    const { data: rows, error: readError } = await supabase
+      .from('subscriptions')
+      .select('user_id')
+      .eq('stripe_subscription_id', subscriptionId)
+    if (readError || !Array.isArray(rows) || rows.length > 0) return false
+
     const { error } = await supabase.auth.admin.getUserById(userId)
     return error?.code === 'user_not_found'
   } catch {
@@ -143,16 +153,26 @@ const ENDED_STATUSES = new Set(['canceled', 'incomplete_expired'])
  * @returns {Promise<{ plan: string, status: string }|null>} null = korisnik je obrisan
  */
 async function syncOrCancel(userId, subscription, supabase, stripe) {
+  let result = null
+  let failure = null
   try {
-    return await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
+    result = await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
+    if (!result.unknown) return result
   } catch (error) {
-    if (!(await isUserDeleted(userId, supabase))) throw error
-
-    const { status } = await stripe.subscriptions.retrieve(subscription.id)
-    if (!ENDED_STATUSES.has(status)) await stripe.subscriptions.cancel(subscription.id)
-    console.warn('[webhook] otkazana pretplata obrisanog korisnika', { subscriptionId: subscription.id })
-    return null
+    failure = error
   }
+
+  if (!(await isOwnerDeleted(userId, subscription.id, supabase))) {
+    if (failure) throw failure
+    return result
+  }
+
+  const { status } = await stripe.subscriptions.retrieve(subscription.id)
+  if (!ENDED_STATUSES.has(status)) {
+    await stripe.subscriptions.cancel(subscription.id)
+    console.warn('[webhook] otkazana pretplata obrisanog korisnika', { subscriptionId: subscription.id })
+  }
+  return null
 }
 
 async function handleCheckoutCompleted(session, supabase, stripe) {

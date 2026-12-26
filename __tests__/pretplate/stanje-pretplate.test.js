@@ -219,6 +219,8 @@ describe('obrisani korisnik', () => {
     ['customer.subscription.updated', stripeSub(), {}],
     ['customer.subscription.updated', stripeSub(), { status: 'past_due' }],
     ['customer.subscription.updated', stripeSub(), { price: 'price_nepoznat' }],
+    ...['past_due', 'unpaid', 'paused', 'incomplete'].map(status =>
+      ['customer.subscription.updated', stripeSub(), { status, price: 'price_nepoznat' }]),
     ['checkout.session.completed', checkout, {}],
   ])('%s otkazuje pretplatu u Stripeu (%#)', async (type, object, current) => {
     useDb({ deletedUsers: ['u1'] })
@@ -248,6 +250,28 @@ describe('obrisani korisnik', () => {
     mocks.db.auth.admin.getUserById = vi.fn(getUserById)
     mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
     expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it('pretplatu koja u bazi pripada drugom korisniku ne otkazuje', async () => {
+    useDb({ deletedUsers: ['u1'], subscriptions: [row('sub_a', 'pro', { user_id: 'u2' })], profiles: [{ id: 'u2', plan_type: 'pro' }] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+    expect(planNow()).toBe('pro')
+  })
+
+  it('kad se redak pretplate ne može pročitati, ne otkazuje', async () => {
+    useDb({ deletedUsers: ['u1'], errors: { 'subscriptions.select': 'nedostupno' } })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub())
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(503)
+    expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
+  })
+
+  it('postojećem korisniku ne otkazuje neplaćenu pretplatu koje nema u bazi', async () => {
+    useDb({ profiles: [profile()] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'unpaid', price: 'price_nepoznat' }))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
     expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled()
   })
 
