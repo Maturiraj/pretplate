@@ -857,13 +857,6 @@ export default function PretplataPage() {
           </details>
 
           <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Što ako moja škola ima cijelu pretplatu?</summary>
-            <div className="pricing-faq-answer">
-              Ako tvoja škola ili razred ima Maturiraj.hr Edu pretplatu, dobit ćeš pristupne podatke od profesora. Edu pretplate uključuju Pro tier za sve učenike + dashboard za nastavnike. Kontaktiraj nas za više informacija.
-            </div>
-          </details>
-
-          <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Mogu li promijeniti tier nakon pretplate?</summary>
             <div className="pricing-faq-answer">
               Da, u bilo koje vrijeme. Ako prelaziš sa Standard na Pro, razlika u cijeni se obračunava proporcionalno. Ako se vraćaš na niži tier, promjena vrijedi od sljedećeg mjeseca.
