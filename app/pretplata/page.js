@@ -638,7 +638,9 @@ export default function PretplataPage() {
             <li className="f-yes">Objektivnost detektor (sažetak)</li>
             <li className="f-star"><strong>1 esej + 1 sažetak Workspace</strong></li>
             <li className="f-yes">Discere ispiti s timerom (svih 70)</li>
-            <li className="f-no">Discere pregled odgovora i analiza</li>
+            <li className="f-yes">Službeni odgovori ispita</li>
+            <li className="f-no">Objašnjenja i dodatni zadaci</li>
+            <li className="f-no">Statistika napretka</li>
             <li className="f-no">Sve modelne eseje + sažetke</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
@@ -649,21 +651,21 @@ export default function PretplataPage() {
         <div className="pricing-tier pricing-tier-standard">
           <div className="pricing-tier-name">⭐ Standard</div>
           {tier === 'standard' && <div className="pricing-tier-current-badge">✓ Tvoj plan</div>}
-          <div className="pricing-tier-tagline">Vježbanje · simulatori · statistika</div>
+          <div className="pricing-tier-tagline">Objašnjenja · dodatni zadaci · plan</div>
           <div className="pricing-tier-price">{STANDARD_PRICE}<span>/mj</span></div>
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('standard')} disabled={tier === 'standard'} style={tier === 'standard' ? {opacity:.65,cursor:'default'} : {}}>
             {tier === 'standard' ? '✓ Tvoj plan — Standard' : 'Pretplati se na Standard'}
           </button>
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Free</strong></li>
-            <li className="f-star"><strong>70 Discere simulatora</strong></li>
+            <li className="f-star"><strong>Objašnjenja za sve predmete</strong></li>
+            <li className="f-star"><strong>Dodatni zadaci bez ograničenja</strong></li>
             <li className="f-star"><strong>Neograničeno u Workspace</strong></li>
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
-            <li className="f-yes">Streak + heatmap</li>
-            <li className="f-yes">Statistika napretka</li>
-            <li className="f-yes">Plan učenja (full)</li>
+            <li className="f-yes">Plan učenja (full) + streak</li>
+            <li className="f-no">Statistika napretka i heatmap</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
           </ul>
@@ -680,6 +682,7 @@ export default function PretplataPage() {
           </button>
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Standard</strong></li>
+            <li className="f-star"><strong>Statistika napretka i heatmap</strong></li>
             <li className="f-ai"><strong>AI Profesor (chat) — 30 poruka/dan</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
@@ -735,15 +738,16 @@ export default function PretplataPage() {
               <tr className="row-section"><td colSpan="4">🎯 Discere Simulatori</td></tr>
               <tr><td className="cell-feature">Ispiti s timerom</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td></tr>
               <tr><td className="cell-feature">Ocjena, postotak i bodovi</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Pregled odgovora i obrazloženja</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Vježbanje bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Statistika rezultata</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Službeni odgovori</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Objašnjenja (svi predmeti)</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Dodatni zadaci bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Statistika rezultata</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">📊 Plan učenja</td></tr>
               <tr><td className="cell-feature">Statični raspored</td><td className="cell-tier partial">Pregled (blur)</td><td className="cell-tier check">Puni</td><td className="cell-tier check">Puni</td></tr>
               <tr><td className="cell-feature">Streak tracking</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Heatmap</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Analiza napretka po predmetima</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Heatmap</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Analiza napretka po predmetima</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">👨‍👩‍👦 Parent Dashboard (samo Pro)</td></tr>
               <tr><td className="cell-feature">Praćenje napretka djeteta</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>

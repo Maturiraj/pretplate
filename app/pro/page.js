@@ -24,13 +24,14 @@ const PLANS = [
     colorRgb:    '255,107,43',
     gradient:    'linear-gradient(135deg,#ff6b2b,#f5c842)',
     btnColor:    '#1a0a00',
-    description: 'Pravi Discere iskustvo — arhiva zadataka, plan učenja i praćenje napretka.',
+    description: 'Svi predmeti — objašnjenja, dodatni zadaci i plan učenja.',
     features: [
-      { text: 'Discere — pregled odgovora, obrazloženja i analiza', included: true },
+      { text: 'Discere — objašnjenja za sve predmete', included: true },
+      { text: 'Dodatni zadaci za vježbu',            included: true },
       { text: 'Plan učenja do mature',               included: true },
       { text: 'Kalkulator — puni pregled studija',   included: true },
-      { text: 'Praćenje napretka',                   included: true },
       { text: '24 besplatne skripte',                 included: true },
+      { text: 'Statistika napretka i rezultata',      included: false },
       { text: 'AI Profesor razgovorni chat',          included: false },
       { text: 'Adaptivni plan učenja (AI)',          included: false },
     ],
@@ -51,6 +52,7 @@ const PLANS = [
     description: 'Kompletna priprema — AI profesor, adaptivni plan, napredna analitika.',
     features: [
       { text: 'Sve iz Standarda',                       included: true },
+      { text: 'Statistika napretka i rezultata',        included: true },
       { text: 'AI Profesor 24/7',                       included: true },
       { text: 'Adaptivni plan učenja (AI)',             included: true },
       { text: 'Kalkulator — preporuke + analitika',    included: true },
@@ -296,7 +298,7 @@ function ProContent() {
           </div>
 
           <div style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.7, maxWidth: 500, margin: '0 auto 28px' }}>
-            Skripte i Discere ispiti s timerom su besplatni. Razrada rezultata, kalkulator, AI profesor i adaptivni plan uz pretplatu.
+            Skripte, izvorni ispiti i službeni odgovori su besplatni. Objašnjenja, dodatni zadaci i plan učenja dolaze uz Standard, a statistika i AI uz Pro.
           </div>
 
           {!CHECKOUT_UI_LIVE && (
