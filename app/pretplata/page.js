@@ -703,7 +703,7 @@ export default function PretplataPage() {
             <li className="f-yes">Objektivnost detektor (sažetak)</li>
             <li className="f-star"><strong>1 esej + 1 sažetak Workspace</strong></li>
             <li className="f-yes">Discere ispiti s timerom (svih 70)</li>
-            <li className="f-yes">Službeni odgovori ispita</li>
+            <li className="f-yes">Službeni odgovori nakon predaje ispita (uz prijavu)</li>
             <li className="f-yes">Niz dana učenja (streak)</li>
             <li className="f-no">Objašnjenja i dodatni zadaci</li>
             <li className="f-no">Statistika po temama i napretka</li>
@@ -806,7 +806,7 @@ export default function PretplataPage() {
               <tr className="row-section"><td colSpan="4">🎯 Discere Simulatori</td></tr>
               <tr><td className="cell-feature">Ispiti s timerom</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td></tr>
               <tr><td className="cell-feature">Ocjena, postotak i bodovi</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Službeni odgovori</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Službeni odgovori nakon predaje</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Objašnjenja (svi predmeti)</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Dodatni zadaci bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Statistika po temama</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>

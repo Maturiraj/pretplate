@@ -47,7 +47,7 @@ it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ne obećava trend, per
 
 describe('/pretplata prikazuje istu podjelu', () => {
   it.each([
-    ['Službeni odgovori', '✓✓✓'],
+    ['Službeni odgovori nakon predaje', '✓✓✓'],
     ['Objašnjenja (svi predmeti)', '✗✓✓'],
     ['Statistika po temama', '✗✓✓'],
     ['Niz dana učenja (streak)', '✓✓✓'],

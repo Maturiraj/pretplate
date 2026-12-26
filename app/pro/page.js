@@ -314,7 +314,7 @@ function ProContent() {
           </div>
 
           <div style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.7, maxWidth: 500, margin: '0 auto 28px' }}>
-            Skripte, izvorni ispiti i službeni odgovori su besplatni. Objašnjenja, dodatni zadaci, plan učenja i statistika po temama dolaze uz Standard, a statistika napretka i AI uz Pro.
+            Skripte su besplatne, a uz prijavu i izvorni ispiti te službeni odgovori nakon predaje. Objašnjenja, dodatni zadaci, plan učenja i statistika po temama dolaze uz Standard, a statistika napretka i AI uz Pro.
           </div>
 
           {!CHECKOUT_UI_LIVE && (
