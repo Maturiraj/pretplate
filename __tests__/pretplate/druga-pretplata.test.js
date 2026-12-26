@@ -65,6 +65,7 @@ beforeEach(async () => {
   vi.stubEnv('BILLING_CHECKOUT_ENABLED', 'true')
   vi.stubEnv('BILLING_V2_ENABLED', 'true')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID', 'price_starter')
+  vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID', 'price_starter_god')
   vi.stubEnv('NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID', 'price_pro')
   vi.resetModules()
   ;({ POST } = await import('@/app/api/checkout/route'))
@@ -74,6 +75,24 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
 describe('zaštita od druge pretplate', () => {
+  it('godišnji Standard kupuje se po svojoj cijeni, a odustajanje vraća na godišnji prikaz', async () => {
+    expect((await buy('starter_god')).status).toBe(200)
+    const [session] = mocks.stripe.checkout.sessions.create.mock.calls[0]
+    expect(session.line_items).toEqual([{ price: 'price_starter_god', quantity: 1 }])
+    expect(session.metadata.plan).toBe('starter_god')
+    expect(session.cancel_url).toContain('billing=yearly')
+    await buy('starter')
+    expect(mocks.stripe.checkout.sessions.create.mock.calls[1][0].cancel_url).not.toContain('billing')
+  })
+
+  it('bez postavljene Stripe cijene godišnji Standard se ne prodaje', async () => {
+    vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID', '')
+    vi.resetModules()
+    ;({ POST } = await import('@/app/api/checkout/route'))
+    expect((await buy('starter_god')).status).toBe(400)
+    expect(mocks.stripe.checkout.sessions.create).not.toHaveBeenCalled()
+  })
+
   it('prva kupnja prolazi', async () => {
     const response = await buy()
     expect(response.status).toBe(200)

@@ -8,9 +8,11 @@ import { trackPaywallEventServer } from '@/lib/analytics/paywallEvents'
 import { PAYWALL_EVENTS } from '@/lib/analytics/paywallEvents'
 import { isBillingCheckoutEnabled } from '@/lib/config/featureFlags'
 import { isValidFromKey } from '@/lib/billing/fromMap'
+import { PRICES } from '@/lib/billing/plans'
 
 const PLANOVI = {
   starter: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY_PRICE_ID,
+  starter_god: process.env.NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID,
   pro:     process.env.NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID,
   pro_god: process.env.NEXT_PUBLIC_STRIPE_PRO_YEARLY_PRICE_ID,
 }
@@ -98,7 +100,7 @@ export async function POST(request) {
       success_url: `${process.env.NEXT_PUBLIC_URL}/uspjeh?session_id={CHECKOUT_SESSION_ID}${fromQS}`,
       // Odustajanje vodi na /pro s canceled bannerom (koji je prije bio mrtav kod jer je
       // cancel išao na /#cijene) uz očuvani "from" za povratni gumb.
-      cancel_url:  `${process.env.NEXT_PUBLIC_URL}/pro?canceled=1${fromQS}`,
+      cancel_url:  `${process.env.NEXT_PUBLIC_URL}/pro?canceled=1${fromQS}${PRICES[plan].interval === 'year' ? '&billing=yearly' : ''}`,
       // Allow promo codes
       allow_promotion_codes: true,
     })
