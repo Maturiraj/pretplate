@@ -16,7 +16,8 @@ const PLAN_CONTENT = {
     icon: '⭐',
     items: [
       'Discere arhiva — 3 predmeta po izboru',
-      'AI objašnjenja uz zadatke',
+      'Objašnjenja uz zadatke',
+      'Prijemni — izračun za sve studije, usporedba i gradivo',
       'Praćenje napretka',
       'Sve besplatne skripte',
     ],
@@ -29,7 +30,8 @@ const PLAN_CONTENT = {
     border: 'rgba(75,123,255,.2)',
     icon: '🚀',
     items: [
-      'Discere arhiva — svi predmeti i prijemni',
+      'Discere arhiva — svi predmeti',
+      'Priprema za prijemne i spremanje usporedbi',
       'AI Profesor 24/7 na hrvatskom',
       'Roditeljski dashboard',
       'Simulacije mature i statistike',

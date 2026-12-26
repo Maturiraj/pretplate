@@ -696,6 +696,7 @@ export default function PretplataPage() {
             <li className="f-yes">NCVVO greške + cheat-sheet</li>
             <li className="f-yes">Pojmovnici i mnemotehnike</li>
             <li className="f-yes">Kalkulator bodova</li>
+            <li className="f-yes">Prijemni: popis studija i izračun za jedan studij</li>
             <li className="f-yes">Speed Drill (200 pravopisnih pitanja)</li>
             <li className="f-yes">Proofreading game (interpunkcija)</li>
             <li className="f-yes">Plagijat detektor (sažetak)</li>
@@ -725,6 +726,7 @@ export default function PretplataPage() {
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
+            <li className="f-yes">Prijemni: izračun za sve studije, usporedba i popis gradiva</li>
             <li className="f-yes">Streak + heatmap</li>
             <li className="f-yes">Statistika napretka</li>
             <li className="f-yes">Plan učenja (full)</li>
@@ -749,7 +751,7 @@ export default function PretplataPage() {
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
             <li className="f-ai"><strong>20 AI feedbackova / dan</strong></li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
-            <li className="f-star"><strong>Prijemni priprema</strong></li>
+            <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
             <li className="f-yes">Priority AI queue</li>
             <li className="f-yes">Email support</li>
@@ -821,6 +823,12 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Priority AI queue</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🎓 Prijemni</td></tr>
+              <tr><td className="cell-feature">Popis studija i izračun za jedan studij</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Izračun za sve studije</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Usporedba studija</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Popis gradiva</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Spremanje usporedbi</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI uvid u usporedbu</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Priprema za fakultetske prijemne</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
             </tbody>
@@ -892,9 +900,9 @@ export default function PretplataPage() {
           </details>
 
           <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Što je „Prijemni&quot; u Pro tieru?</summary>
+            <summary className="pricing-faq-question">Što dobivam za prijemne ispite?</summary>
             <div className="pricing-faq-answer">
-              Pored mature, Pro tier uključuje pripremu za <strong>fakultetske prijemne ispite</strong> (medicina, pravo, FER, FSB, Filozofski, Ekonomski, ...). Sadržaj se temelji na arhivi prijemnih ispita iz prošlih godina + AI personalizirani plan vježbanja.
+              Bez plana vidiš popis studija i izračun za jedan studij. Standard donosi izračun za sve studije, usporedbu studija i popis gradiva. Pro uz to uključuje spremanje usporedbi i pripremu za <strong>fakultetske prijemne ispite</strong> (medicina, pravo, FER, FSB, Filozofski, Ekonomski, ...). Sadržaj se temelji na arhivi prijemnih ispita iz prošlih godina + AI personalizirani plan vježbanja.
             </div>
           </details>
 

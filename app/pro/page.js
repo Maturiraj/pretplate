@@ -29,6 +29,7 @@ const PLANS = [
       { text: 'Discere — pregled odgovora, obrazloženja i analiza', included: true },
       { text: 'Plan učenja do mature',               included: true },
       { text: 'Kalkulator — puni pregled studija',   included: true },
+      { text: 'Prijemni — izračun za sve studije, usporedba i gradivo', included: true },
       { text: 'Praćenje napretka',                   included: true },
       { text: '24 besplatne skripte',                 included: true },
       { text: 'AI Profesor razgovorni chat',          included: false },
@@ -57,6 +58,7 @@ const PLANS = [
       { text: 'Kalkulator — preporuke + analitika',    included: true },
       { text: 'Simulacije ispita',                      included: true },
       { text: 'Priprema za prijemne ispite',            included: true },
+      { text: 'Spremanje usporedbi studija',            included: true },
       { text: 'Personalizirane preporuke',              included: true },
       { text: 'Prioritetna podrška',                   included: true },
     ],
@@ -326,7 +328,7 @@ function ProContent() {
           <div className="bill-toggle">
             {[
               { key: 'monthly', label: 'Mjesečno' },
-              { key: 'yearly',  label: 'Godišnje', badge: `−${YEARLY_PRO.savingsPercent}%` },
+              { key: 'yearly',  label: 'Godišnje', badge: YEARLY_PRO.savingsPercent > 0 && `−${YEARLY_PRO.savingsPercent}%` },
             ].map(b => (
               <button key={b.key} onClick={() => {
                 setBilling(b.key)
@@ -412,7 +414,7 @@ function ProContent() {
                 </div>
                 {billing === 'yearly' && plan.id === 'pro' && (
                   <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 700, marginTop: 4 }}>
-                    Naplaćuje se {YEARLY_PRO.totalLabel} · uštedi {YEARLY_PRO.savingsPercent}%
+                    Naplaćuje se {YEARLY_PRO.totalLabel}{YEARLY_PRO.savingsPercent > 0 && ` · uštedi ${YEARLY_PRO.savingsPercent}%`}
                   </div>
                 )}
                 {billing === 'yearly' && plan.id === 'starter' && (
