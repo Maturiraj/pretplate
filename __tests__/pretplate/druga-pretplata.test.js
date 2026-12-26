@@ -93,6 +93,17 @@ describe('zaštita od druge pretplate', () => {
     expect(mocks.stripe.checkout.sessions.create).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['mjesečnog Standarda', 'price_starter'],
+    ['Pro plana', 'price_pro'],
+  ])('godišnji Standard s cijenom %s zaustavlja svaku kupnju', async (_, duplicate) => {
+    vi.stubEnv('NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID', duplicate)
+    vi.resetModules()
+    ;({ POST } = await import('@/app/api/checkout/route'))
+    for (const plan of ['starter', 'starter_god', 'pro']) expect((await buy(plan)).status).toBe(500)
+    expect(mocks.stripe.checkout.sessions.create).not.toHaveBeenCalled()
+  })
+
   it('prva kupnja prolazi', async () => {
     const response = await buy()
     expect(response.status).toBe(200)

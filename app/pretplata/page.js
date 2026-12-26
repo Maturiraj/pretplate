@@ -582,10 +582,14 @@ function readFrom() {
 }
 
 function YearlyOption({ tier }) {
+  const [href] = useClientState(() => {
+    const from = readFrom()
+    return `/pro?billing=yearly${from ? `&from=${from}` : ''}`
+  }, '/pro?billing=yearly')
   return (
     <p className="pricing-tier-yearly">
       ili {getPrice(tier, 'yearly').perMonth}€/mj uz godišnju naplatu: {yearlyTerms(tier)}.{' '}
-      <a href="/pro?billing=yearly">Odaberi godišnje</a>
+      <a href={href}>Odaberi godišnje</a>
     </p>
   )
 }
@@ -880,7 +884,7 @@ export default function PretplataPage() {
           <details className="pricing-faq-item">
             <summary className="pricing-faq-question">Mogu li promijeniti tier nakon pretplate?</summary>
             <div className="pricing-faq-answer">
-              Da, u bilo koje vrijeme. Ako prelaziš sa Standard na Pro, razlika u cijeni se obračunava proporcionalno. Ako se vraćaš na niži tier, promjena vrijedi od sljedećeg mjeseca.
+              Da, u bilo koje vrijeme. Ako prelaziš sa Standard na Pro, razlika u cijeni se obračunava proporcionalno. Ako se vraćaš na niži tier, promjena vrijedi od sljedećeg razdoblja naplate.
             </div>
           </details>
 

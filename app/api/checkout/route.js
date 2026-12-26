@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { getOrCreateStripeCustomer } from '@/lib/billing/subscriptions'
+import { buildPriceMap, getOrCreateStripeCustomer } from '@/lib/billing/subscriptions'
 import { claimCheckout, hasLiveSubscription } from '@/lib/billing/checkoutGuard'
 import { getStripe } from '@/lib/stripe'
 import { trackPaywallEventServer } from '@/lib/analytics/paywallEvents'
@@ -15,6 +15,13 @@ const PLANOVI = {
   starter_god: process.env.NEXT_PUBLIC_STRIPE_STARTER_YEARLY_PRICE_ID,
   pro:     process.env.NEXT_PUBLIC_STRIPE_PRO_MONTHLY_PRICE_ID,
   pro_god: process.env.NEXT_PUBLIC_STRIPE_PRO_YEARLY_PRICE_ID,
+}
+
+/** Isti Stripe ID na dva plana naplatio bi krivi iznos ili zaustavio aktivaciju. */
+function assertDistinctPrices() {
+  buildPriceMap() // baca grešku ako isti ID vodi u dva plana
+  const ids = Object.values(PLANOVI).filter(Boolean)
+  if (new Set(ids).size !== ids.length) throw new Error('Isti Stripe price ID postavljen je za više planova.')
 }
 
 function alreadySubscribed() {
@@ -40,6 +47,7 @@ export async function POST(request) {
     if (!priceId) {
       return NextResponse.json({ error: 'Nepoznati plan' }, { status: 400 })
     }
+    assertDistinctPrices()
 
     // ── Auth ────────────────────────────────────────────────────────────────
     const cookieStore = await cookies()
