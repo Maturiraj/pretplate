@@ -125,6 +125,36 @@ async function resolveUserId(subscription, supabase, stripe) {
   return null
 }
 
+/** Je li račun stvarno obrisan. Kad se to ne može potvrditi, odgovor je ne. */
+async function isUserDeleted(userId, supabase) {
+  try {
+    const { error } = await supabase.auth.admin.getUserById(userId)
+    return error?.code === 'user_not_found'
+  } catch {
+    return false
+  }
+}
+
+const ENDED_STATUSES = new Set(['canceled', 'incomplete_expired'])
+
+/**
+ * Upisuje stanje pretplate. Brisanjem računa nestaju profil i pretplata u bazi, ali
+ * Stripe i dalje naplaćuje, pa se pretplata obrisanog korisnika ondje otkazuje.
+ * @returns {Promise<{ plan: string, status: string }|null>} null = korisnik je obrisan
+ */
+async function syncOrCancel(userId, subscription, supabase, stripe) {
+  try {
+    return await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
+  } catch (error) {
+    if (!(await isUserDeleted(userId, supabase))) throw error
+
+    const { status } = await stripe.subscriptions.retrieve(subscription.id)
+    if (!ENDED_STATUSES.has(status)) await stripe.subscriptions.cancel(subscription.id)
+    console.warn('[webhook] otkazana pretplata obrisanog korisnika', { subscriptionId: subscription.id })
+    return null
+  }
+}
+
 async function handleCheckoutCompleted(session, supabase, stripe) {
   if (session.mode !== 'subscription') return
 
@@ -166,7 +196,8 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
 
   // derivePlanFromStripe runs before the helper's first DB write, so unknown
   // prices fail closed.
-  const { plan } = await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
+  const result = await syncOrCancel(userId, subscription, supabase, stripe)
+  if (!result) return
 
   if (Object.keys(metadataPatch).length > 0) {
     await stripe.subscriptions.update(subscriptionId, {
@@ -175,7 +206,7 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
   }
 
   trackPaywallEventServer(userId, PAYWALL_EVENTS.CHECKOUT_COMPLETED, {
-    tier: plan,
+    tier: result.plan,
     source: 'stripe_checkout',
   }).catch(() => {})
 }
@@ -198,7 +229,7 @@ async function handleSubscriptionUpsert(subscriptionId, supabase, stripe) {
       `Cannot resolve user for subscription ${subscription.id}`
     )
   }
-  await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
+  await syncOrCancel(userId, subscription, supabase, stripe)
 }
 
 async function processEvent(event, supabase, stripe) {
