@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
-  syncSubscriptionToSupabase,
+  syncCurrentSubscription,
   deactivateSubscription,
   userIdFromCustomer,
 } from '@/lib/billing/subscriptions'
@@ -166,7 +166,7 @@ async function handleCheckoutCompleted(session, supabase, stripe) {
 
   // derivePlanFromStripe runs before the helper's first DB write, so unknown
   // prices fail closed.
-  const { plan } = await syncSubscriptionToSupabase(userId, subscription, supabase)
+  const { plan } = await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
 
   if (Object.keys(metadataPatch).length > 0) {
     await stripe.subscriptions.update(subscriptionId, {
@@ -198,7 +198,7 @@ async function handleSubscriptionUpsert(subscriptionId, supabase, stripe) {
       `Cannot resolve user for subscription ${subscription.id}`
     )
   }
-  await syncSubscriptionToSupabase(userId, subscription, supabase)
+  await syncCurrentSubscription(userId, subscription, { stripe, db: supabase })
 }
 
 async function processEvent(event, supabase, stripe) {

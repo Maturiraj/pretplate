@@ -153,4 +153,24 @@ describe('zakašnjeli događaji', () => {
     expect((await deliver('customer.subscription.updated', stripeSub({ status: 'past_due' }))).status).toBe(503)
     expect(planNow()).toBe('pro')
   })
+
+  it('otkaz koji stigne tijekom obrade starijeg događaja ostaje na snazi', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')] })
+    mocks.stripe.subscriptions.retrieve
+      .mockImplementationOnce(async () => {
+        await deactivateSubscription('sub_a')
+        return stripeSub()
+      })
+      .mockResolvedValue(stripeSub({ status: 'canceled' }))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
+    expect(planNow()).toBeNull()
+    expect(mocks.db.tables.subscriptions[0].status).toBe('inactive')
+  })
+
+  it('neplaćena pretplata gubi pravo i kad cijena nije na popisu', async () => {
+    useDb({ subscriptions: [row('sub_a', 'pro')], profiles: [profile('pro')] })
+    mocks.stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: 'unpaid', price: 'price_stara' }))
+    expect((await deliver('customer.subscription.updated', stripeSub())).status).toBe(200)
+    expect(planNow()).toBeNull()
+  })
 })
