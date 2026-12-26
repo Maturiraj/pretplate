@@ -29,7 +29,7 @@ it('/pro šalje godišnji Standard u checkout', async () => {
 it('prijava čuva godišnju naplatu i odredište', async () => {
   mocks.search = 'billing=god&from=kalkulator'
   await openPro()
-  fireEvent.click(screen.getByRole('button', { name: 'Uzmi Standard →' }))
+  fireEvent.click(screen.getAllByRole('button', { name: /Otključaj kalkulator/ })[0]) // prva kartica je Standard
   expect(mocks.push).toHaveBeenCalledWith(`/prijava?redirect=${encodeURIComponent('/pro?from=kalkulator&billing=yearly')}`)
 })
 

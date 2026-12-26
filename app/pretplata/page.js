@@ -710,7 +710,7 @@ export default function PretplataPage() {
             <li className="f-yes"><strong>Cijela teorija</strong> — sve skripte i kvizovi</li>
             <li className="f-yes">NCVVO greške + cheat-sheet</li>
             <li className="f-yes">Pojmovnici i mnemotehnike</li>
-            <li className="f-yes">Kalkulator bodova</li>
+            <li className="f-yes">Kalkulator bodova s pragom za jedan studij</li>
             <li className="f-yes">Prijemni: popis studija i izračun za jedan studij</li>
             <li className="f-yes">Speed Drill (200 pravopisnih pitanja)</li>
             <li className="f-yes">Proofreading game (interpunkcija)</li>
@@ -718,7 +718,10 @@ export default function PretplataPage() {
             <li className="f-yes">Objektivnost detektor (sažetak)</li>
             <li className="f-star"><strong>1 esej + 1 sažetak Workspace</strong></li>
             <li className="f-yes">Discere ispiti s timerom (svih 70)</li>
-            <li className="f-no">Discere pregled odgovora i analiza</li>
+            <li className="f-yes">Službeni odgovori nakon predaje ispita (uz prijavu)</li>
+            <li className="f-yes">Niz dana učenja (streak)</li>
+            <li className="f-no">Objašnjenja i dodatni zadaci</li>
+            <li className="f-no">Statistika po temama i napretka</li>
             <li className="f-no">Sve modelne eseje + sažetke</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
@@ -729,7 +732,7 @@ export default function PretplataPage() {
         <div className="pricing-tier pricing-tier-standard">
           <div className="pricing-tier-name">⭐ Standard</div>
           {tier === 'standard' && <div className="pricing-tier-current-badge">✓ Tvoj plan</div>}
-          <div className="pricing-tier-tagline">Vježbanje · simulatori · statistika</div>
+          <div className="pricing-tier-tagline">Objašnjenja · dodatni zadaci · plan</div>
           <div className="pricing-tier-price">{STANDARD_PRICE}<span>/mj</span></div>
           <YearlyOption tier="starter" />
           <button type="button" className="pricing-tier-cta" onClick={() => handleSubscribe('standard')} disabled={tier === 'standard'} style={tier === 'standard' ? {opacity:.65,cursor:'default'} : {}}>
@@ -737,15 +740,17 @@ export default function PretplataPage() {
           </button>
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Free</strong></li>
-            <li className="f-star"><strong>70 Discere simulatora</strong></li>
+            <li className="f-star"><strong>Objašnjenja za sve predmete</strong></li>
+            <li className="f-star"><strong>Dodatni zadaci bez ograničenja</strong></li>
             <li className="f-star"><strong>Neograničeno u Workspace</strong></li>
             <li className="f-yes">Svih 9 modelnih eseja (H27)</li>
             <li className="f-yes">Svih 10 modelnih sažetaka (H28)</li>
             <li className="f-yes">Export u clipboard / .txt</li>
+            <li className="f-yes">Kalkulator: bodovni pragovi svih studija</li>
             <li className="f-yes">Prijemni: izračun za sve studije, usporedba i popis gradiva</li>
-            <li className="f-yes">Streak + heatmap</li>
-            <li className="f-yes">Statistika napretka</li>
             <li className="f-yes">Plan učenja (full)</li>
+            <li className="f-yes">Statistika po temama</li>
+            <li className="f-no">Statistika napretka i heatmap</li>
             <li className="f-no">Parent dashboard</li>
             <li className="f-no">AI features</li>
           </ul>
@@ -763,10 +768,11 @@ export default function PretplataPage() {
           </button>
           <ul className="pricing-tier-features">
             <li className="f-yes"><strong>Sve iz Standard</strong></li>
-            <li className="f-ai"><strong>AI Profesor (chat) — 150 poruka mjesečno</strong></li>
+            <li className="f-star"><strong>Statistika napretka i heatmap</strong></li>
+            <li className="f-ai"><strong>AI Profesor (chat)</strong></li>
             <li className="f-ai"><strong>AI Feedback za eseje (H27)</strong></li>
             <li className="f-ai"><strong>AI Feedback za sažetke (H28)</strong></li>
-            <li className="f-ai"><strong>20 AI feedbackova / dan</strong></li>
+            <li className="f-ai">150 poruka mjesečno, uključujući AI ocjenu eseja i sažetaka. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.</li>
             <li className="f-star"><strong>Personalizirani plan učenja</strong></li>
             <li className="f-star"><strong>Prijemni priprema</strong> + spremanje usporedbi</li>
             <li className="f-star"><strong>Parent dashboard</strong></li>
@@ -802,7 +808,8 @@ export default function PretplataPage() {
               <tr><td className="cell-feature">Dijagnostika</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🛠 Alati</td></tr>
-              <tr><td className="cell-feature">Kalkulator bodova</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Kalkulator bodova i prag za jedan studij</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Bodovni pragovi svih studija</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Plagijat detektor (H28)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Objektivnost detektor (H28)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Speed Drill (H25)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
@@ -818,24 +825,25 @@ export default function PretplataPage() {
               <tr className="row-section"><td colSpan="4">🎯 Discere Simulatori</td></tr>
               <tr><td className="cell-feature">Ispiti s timerom</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td><td className="cell-tier check">70 ispita</td></tr>
               <tr><td className="cell-feature">Ocjena, postotak i bodovi</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Pregled odgovora i obrazloženja</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Vježbanje bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Statistika rezultata</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Službeni odgovori nakon predaje</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Objašnjenja (svi predmeti)</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Dodatni zadaci bez ograničenja</td><td className="cell-tier partial">3 pitanja</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Statistika po temama</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">📊 Plan učenja</td></tr>
               <tr><td className="cell-feature">Statični raspored</td><td className="cell-tier partial">Pregled (blur)</td><td className="cell-tier check">Puni</td><td className="cell-tier check">Puni</td></tr>
-              <tr><td className="cell-feature">Streak tracking</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Heatmap</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
-              <tr><td className="cell-feature">Analiza napretka po predmetima</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Niz dana učenja (streak)</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Heatmap</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">Analiza napretka po predmetima</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">👨‍👩‍👦 Parent Dashboard (samo Pro)</td></tr>
               <tr><td className="cell-feature">Praćenje napretka djeteta</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Tjedni izvještaji</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
               <tr className="row-section"><td colSpan="4">🤖 AI Features (samo Pro)</td></tr>
-              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">150 / mj</td></tr>
-              <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
-              <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">20 / dan</td></tr>
+              <tr><td className="cell-feature">AI Profesor (chat)</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI Feedback za eseje</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
+              <tr><td className="cell-feature">AI Feedback za sažetke</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Personalizirani plan učenja</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
               <tr><td className="cell-feature">Priority AI queue</td><td className="cell-tier cross">✗</td><td className="cell-tier cross">✗</td><td className="cell-tier check">✓</td></tr>
 
@@ -871,13 +879,6 @@ export default function PretplataPage() {
             <summary className="pricing-faq-question">Što ako želim probati Pro samo na kratko?</summary>
             <div className="pricing-faq-answer">
               Odaberi <strong>mjesečnu</strong> naplatu — možeš se pretplatiti za 1 mjesec, isprobati AI Profesor i AI Feedback, pa otkazati ako ne želiš nastaviti. Bez ugovora i bez minimalnog razdoblja.
-            </div>
-          </details>
-
-          <details className="pricing-faq-item">
-            <summary className="pricing-faq-question">Koliko poruka mogu poslati AI Profesoru u Pro?</summary>
-            <div className="pricing-faq-answer">
-              Pro tier ima <strong>150 poruka mjesečno</strong> za AI Profesora i <strong>20 AI Feedbackova dnevno</strong> (za eseje + sažetke). Ovi limiti su više nego dovoljni za intenzivno učenje (prosjek aktivnih studenata je 5–10 poruka/dan).
             </div>
           </details>
 

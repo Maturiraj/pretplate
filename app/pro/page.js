@@ -24,14 +24,16 @@ const PLANS = [
     colorRgb:    '255,107,43',
     gradient:    'linear-gradient(135deg,#ff6b2b,#f5c842)',
     btnColor:    '#1a0a00',
-    description: 'Pravi Discere iskustvo — arhiva zadataka, plan učenja i praćenje napretka.',
+    description: 'Svi predmeti — objašnjenja, dodatni zadaci i plan učenja.',
     features: [
-      { text: 'Discere — pregled odgovora, obrazloženja i analiza', included: true },
+      { text: 'Discere — objašnjenja za sve predmete', included: true },
+      { text: 'Dodatni zadaci za vježbu',            included: true },
       { text: 'Plan učenja do mature',               included: true },
-      { text: 'Kalkulator — puni pregled studija',   included: true },
+      { text: 'Kalkulator — bodovni pragovi svih studija', included: true },
       { text: 'Prijemni — izračun za sve studije, usporedba i gradivo', included: true },
-      { text: 'Praćenje napretka',                   included: true },
       { text: '24 besplatne skripte',                 included: true },
+      { text: 'Statistika po temama',                 included: true },
+      { text: 'Statistika napretka i heatmap',        included: false },
       { text: 'AI Profesor razgovorni chat',          included: false },
       { text: 'Adaptivni plan učenja (AI)',          included: false },
       { text: 'Priprema za prijemne ispite',         included: false },
@@ -53,10 +55,10 @@ const PLANS = [
     description: 'Kompletna priprema — AI profesor, adaptivni plan, napredna analitika.',
     features: [
       { text: 'Sve iz Standarda',                       included: true },
-      { text: 'AI Profesor 24/7',                       included: true },
+      { text: 'Statistika napretka i heatmap',          included: true },
+      { text: 'AI Profesor 24/7 — 150 poruka mjesečno. Vrijedi i mjesečni limit za AI, obnavlja se 1. u mjesecu.', included: true },
       { text: 'Adaptivni plan učenja (AI)',             included: true },
-      { text: 'Kalkulator — preporuke + analitika',    included: true },
-      { text: 'Simulacije ispita',                      included: true },
+      { text: 'Kalkulator — preporuke',                included: true },
       { text: 'Priprema za prijemne ispite',            included: true },
       { text: 'Spremanje usporedbi studija',            included: true },
       { text: 'Personalizirane preporuke',              included: true },
@@ -182,7 +184,7 @@ function ProContent() {
     if (loading === plan.id)           return 'Učitavam...'
     if (ownPlan === plan.id)           return 'Upravljaj planom →'
     if (!CHECKOUT_UI_LIVE)             return 'Naplata uskoro'
-    if (fromKey === 'kalkulator' && plan.id === 'pro') return '🔑 Otključaj kalkulator →'
+    if (fromKey === 'kalkulator') return '🔑 Otključaj kalkulator →'
     return `Uzmi ${plan.name} →`
   }
 
@@ -305,7 +307,7 @@ function ProContent() {
           </div>
 
           <div style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.7, maxWidth: 500, margin: '0 auto 28px' }}>
-            Skripte i Discere ispiti s timerom su besplatni. Razrada rezultata, kalkulator, AI profesor i adaptivni plan uz pretplatu.
+            Skripte su besplatne, a uz prijavu i izvorni ispiti te službeni odgovori nakon predaje. Objašnjenja, dodatni zadaci, plan učenja i statistika po temama dolaze uz Standard, a statistika napretka i AI uz Pro.
           </div>
 
           {!CHECKOUT_UI_LIVE && (
@@ -385,7 +387,7 @@ function ProContent() {
                   background: 'rgba(75,123,255,.2)', border: '1px solid rgba(75,123,255,.35)',
                   color: 'var(--blue)', letterSpacing: '.06em', textTransform: 'uppercase',
                 }}>
-                  {fromKey === 'kalkulator' ? '🔑 Otključava kalkulator' : 'Najpopularnije'}
+                  Najpopularnije
                 </div>
               )}
 
