@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getStripe } from '@/lib/stripe'
 import { syncCurrentSubscription, getUserEntitlements } from '@/lib/billing/subscriptions'
+import { TierUnavailableError, tierUnavailableResponse } from '@/lib/billing/tierUnavailable'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { trackPaywallEventServer, PAYWALL_EVENTS } from '@/lib/analytics/paywallEvents'
 import { isBillingCheckoutEnabled } from '@/lib/config/featureFlags'
@@ -80,7 +81,7 @@ export async function POST(req) {
 
   // Option B: no session_id — look up their existing subscription in DB
   if (!subscriptionId) {
-    const { data: sub } = await db
+    const { data: sub, error } = await db
       .from('subscriptions')
       .select('stripe_subscription_id')
       .eq('user_id', user.id)
@@ -88,16 +89,26 @@ export async function POST(req) {
       .limit(1)
       .maybeSingle()
 
+    // Greška baze nije dokaz da pretplate nema.
+    if (error) {
+      console.error('[billing/refresh] subscriptions:', error.message)
+      return tierUnavailableResponse()
+    }
     subscriptionId = sub?.stripe_subscription_id ?? null
   }
 
   if (!subscriptionId) {
     // No subscription found — user is on the free tier. Return free entitlements.
-    return NextResponse.json({
-      tier:         'free',
-      status:       'none',
-      entitlements: await getUserEntitlements(user.id),
-    })
+    try {
+      return NextResponse.json({
+        tier:         'free',
+        status:       'none',
+        entitlements: await getUserEntitlements(user.id),
+      })
+    } catch (error) {
+      if (error instanceof TierUnavailableError) return tierUnavailableResponse()
+      throw error
+    }
   }
 
   // ── Pull from Stripe + sync to Supabase ─────────────────────────────────────
@@ -116,7 +127,11 @@ export async function POST(req) {
     }
 
     // Return fresh entitlements — frontend reads this to update UI without page reload
-    const entitlements = await getUserEntitlements(user.id)
+    // Pretplata je već potvrđena i upisana; greška ovog čitanja to ne poništava.
+    const entitlements = await getUserEntitlements(user.id).catch(error => {
+      if (error instanceof TierUnavailableError) return null
+      throw error
+    })
     const endsAt = stripeSub.cancel_at
       ? new Date(stripeSub.cancel_at * 1000).toISOString()
       : stripeSub.cancel_at_period_end ? result.periodEnd : null
