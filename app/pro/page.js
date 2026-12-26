@@ -55,7 +55,7 @@ const PLANS = [
       { text: 'Statistika napretka i rezultata',        included: true },
       { text: 'AI Profesor 24/7',                       included: true },
       { text: 'Adaptivni plan učenja (AI)',             included: true },
-      { text: 'Kalkulator — preporuke + analitika',    included: true },
+      { text: 'Kalkulator — preporuke',                included: true },
       { text: 'Simulacije ispita',                      included: true },
       { text: 'Personalizirane preporuke',              included: true },
       { text: 'Prioritetna podrška',                   included: true },

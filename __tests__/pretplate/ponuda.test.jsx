@@ -34,6 +34,16 @@ describe('prava prate ponudu', () => {
   })
 })
 
+it('niz dana traži prijavu', () => {
+  expect(canAccess('STUDY_STREAK', { user: null, tier: 'free' })).toBe(false)
+})
+
+it.each(['app/pro/page.js', 'app/pretplata/page.js'])('%s ne obećava trend, percentil ni analitiku kalkulatora', async file => {
+  const Page = await loadPage(file)
+  const { container } = render(<Page />)
+  expect(container.textContent).not.toMatch(/trend|percentil|Kalkulator[^✓]{0,20}analitika/i)
+})
+
 describe('/pretplata prikazuje istu podjelu', () => {
   it.each([
     ['Službeni odgovori', '✓✓✓'],
